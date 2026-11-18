@@ -8,7 +8,7 @@ import { usePrices } from '../data/prices.js';
 import { useProducts, enabledShapes, ringName, shapeLabel as adminShapeLabel } from '../data/products.js';
 import { LABEL_COLORS } from '../hooks/useIjewel.js';
 import { track, EVENTS } from '../lib/track.js';
-import { waMessage } from '../lib/waMessage.js';
+import { waMessage, withoutCode } from '../lib/waMessage.js';
 import { leadCode, sourceLatin, PAGES } from '../lib/leadCode.js';
 import { currentCity } from '../lib/city.js';
 import { useWhatsApp } from '../components/model/whatsapp.jsx';
@@ -442,7 +442,7 @@ export default function DetailScreen({ ijewel }) {
 
       <Engraving />
       <div className="mp-gap" />
-      <Like message={waMessage('price', ctx, utm).replace(/\s*\[[^\]]*\]\s*$/, '')}
+      <Like message={withoutCode(waMessage('price', ctx, utm))}
             onWa={() => wa.open(fromHint ? 'hint' : 'price', ctx, props)} />
       <Pair
         onHint={() => { track(EVENTS.HINT_OPEN, props); setHintOpen(true); }}

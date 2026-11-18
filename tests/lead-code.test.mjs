@@ -1,7 +1,7 @@
 // Код обращения v2 — ТЗ neo-diamond-hub/docs/tz/2026-11-11-taena-lead-code-v2.md.
 // Каждая строка таблицы входов, номер объявления, примеры, хранение меток.
 import { leadCode, entryCode, sourceLatin, adShort, PAGES } from '../src/catalog/lib/leadCode.js';
-import { waMessage } from '../src/catalog/lib/waMessage.js';
+import { waMessage, withoutCode } from '../src/catalog/lib/waMessage.js';
 import { captureUtm, SESSION_KEY, LAST_KEY, KEEP_MS } from '../src/catalog/lib/utmStore.js';
 
 let ok = 0, fail = 0;
@@ -124,6 +124,13 @@ const T0 = Date.UTC(2026, 10, 11);
 
   const broken = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } };
   is('хранилище недоступно — не падает', entryCode(captureUtm({ search: AD, session: broken, local: broken, now: T0 })), 'ia');
+}
+
+console.log('\nпревью без кода:');
+{
+  const t = waMessage('price', { model: 'Sirius', shape: 'Овал', city: 'Алматы' }, u('instagram', 'bio'));
+  is('превью — без подписи и кода', withoutCode(t), 'Здравствуйте! Понравилось кольцо Sirius Овал. Подскажите по наличию и деталям?');
+  is('старый формат тоже чистится', withoutCode('Вопрос? [T·ib-ОБ·m]'), 'Вопрос?');
 }
 
 console.log(`\nитого: ${ok} ok, ${fail} fail`);

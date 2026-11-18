@@ -15,6 +15,8 @@ import { leadCode } from './leadCode.js';
 // надо оставить. Инфоцентр находит код в любом месте сообщения.
 export const CODE_LABEL = 'Индивидуальный код';
 const withCode = (text, code) => `${text}\n\n${CODE_LABEL}: ${code}`;
+// Текст без кода — для превью сообщения на странице модели («Понравилось?»).
+export const withoutCode = (text) => String(text).replace(new RegExp(`\\s*(?:${CODE_LABEL}:\\s*)?\\[[^\\]]*\\]\\s*$`), '');
 
 const SHORT_METAL = (label) => String(label ?? '').replace(/\s*золото\s*/i, '').trim();
 
