@@ -8,7 +8,7 @@ import { track, EVENTS } from '../lib/track.js';
 import { fromPrice, wasPrice } from '../data/priceCalc.js';
 import { productPath } from '../data/models.js';
 import { FeedCard, FeedBreak, FeedCardSkeleton } from '../components/FeedCard.jsx';
-import { useWhatsApp } from '../components/model/whatsapp.jsx';
+import { useWhatsApp, WA_ICON } from '../components/model/whatsapp.jsx';
 import { PAGES } from '../lib/leadCode.js';
 import { WaButton } from '../components/model/Sections.jsx';
 import GuidesStrip from '../components/GuidesStrip.jsx';
@@ -31,10 +31,11 @@ import { HOME_TITLE } from '../data/org.js';
 /**
  * Обложка бренда — первый экран: чёрно-белое фото (загружается в админке,
  * сайт сам делает его чёрно-белым), знак taena и обещание. Две кнопки:
- * «Смотреть каталог» — вниз, к моделям; «Обсудить свой дизайн» — WhatsApp,
- * тип ИД (кольцо по своему дизайну).
+ * «Смотреть каталог» — вниз, к моделям; «Написать в WhatsApp» — общий
+ * вопрос, тип ОБ (решение владельца, 23.11.2026; раньше было «Обсудить свой
+ * дизайн», тип ИД — он остался на странице модели).
  */
-export function Hero({ hero, onShow, onDesign }) {
+export function Hero({ hero, onShow, onWrite }) {
   return (
     <section className={`feed-hero${hero.photo ? ' has-photo' : ''}`} aria-label="taena">
       {hero.photo && <img className="feed-hero__photo" src={hero.photo} alt="" fetchPriority="high" decoding="async" style={{ objectPosition: hero.position }} />}
@@ -44,7 +45,7 @@ export function Hero({ hero, onShow, onDesign }) {
         {hero.sub && <p className="feed-hero__p">{typo(hero.sub)}</p>}
         <div className="feed-hero__btns">
           <button type="button" className="feed-hero__cta" onClick={onShow}>{hero.cta}</button>
-          <button type="button" className="feed-hero__cta feed-hero__cta--line" onClick={onDesign}>{hero.cta2}</button>
+          <button type="button" className="feed-hero__cta feed-hero__cta--line" onClick={onWrite}>{WA_ICON}{hero.cta2}</button>
         </div>
       </div>
     </section>
@@ -165,7 +166,7 @@ export default function FeedScreen({ onPrepare }) {
 
   return (
     <div className="feed">
-      {ready ? <Hero hero={hero} onShow={showRings} onDesign={() => wa.open('custom', {}, { place: 'hero' })} /> : <div className="feed-hero" aria-hidden="true" />}
+      {ready ? <Hero hero={hero} onShow={showRings} onWrite={() => wa.open('price', {}, { place: 'hero' })} /> : <div className="feed-hero" aria-hidden="true" />}
 
       {/* Над моделями — короткая строка. Заголовок страницы — обещание на обложке. */}
       <div className="feed-intro" ref={listRef}>

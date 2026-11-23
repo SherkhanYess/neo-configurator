@@ -378,6 +378,7 @@ select.st-input { appearance: none; padding-right: 36px; background: var(--st-su
 .st-stage { position: relative; border-radius: 24px; }
 .st-stage.is-over { outline: 2px dashed var(--st-info); outline-offset: 4px; }
 .st-stage__frame { position: absolute; top: 0; left: 0; right: 0; aspect-ratio: 4 / 5; border-radius: 24px 24px 0 0; }
+.st-stage:has(.feed-card) .st-stage__frame { aspect-ratio: 9 / 10; }
 .st-stage__frame.is-pannable { cursor: grab; touch-action: none; }
 .st-stage__frame.is-pannable:active { cursor: grabbing; }
 .st-stage__hint {

@@ -30,8 +30,9 @@ async function uploadPrepared(blob, size, focus) {
   return { photo: url, toneAuto: autoTone(img, focus), tone: null, focus };
 }
 
-// Карточка ленты и кадр «на руке» — 4 : 5.
-const CARD_ASPECTS = [['4:5 — как в ленте', 4 / 5]];
+// Кадр «на руке» — 4 : 5; карточка ленты показывает из того же кадра 9 : 10,
+// а запас уходит на кадрирование пальцем.
+const CARD_ASPECTS = [['4:5', 4 / 5]];
 
 /**
  * Обёртка над карточкой: перетаскивание файла, кадрирование пальцем,

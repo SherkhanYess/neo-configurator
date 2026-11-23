@@ -53,7 +53,7 @@ export const DEFAULT_HERO = {
   title: 'Taena — бренд материальных символов отношений',
   sub: '',
   cta: 'Смотреть каталог',
-  cta2: 'Обсудить свой дизайн',
+  cta2: 'Написать в WhatsApp',
   photo: '/assets/taena/hero-oval.webp',
   focus: { x: 50, y: 38 },
 };

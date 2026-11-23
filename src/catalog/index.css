@@ -182,7 +182,9 @@ img { display: block; max-width: 100%; }
 
 .feed-card__photo {
   position: relative;
-  aspect-ratio: 4 / 5;
+  /* 9:10, а не 4:5 — карточка ниже на ~50 px (владелец, 23.11.2026). Фото в
+     админке по-прежнему режутся 4:5: запас сверху и снизу уходит на кадрирование. */
+  aspect-ratio: 9 / 10;
 }
 .feed-card__photo img {
   position: absolute;
@@ -333,6 +335,7 @@ img { display: block; max-width: 100%; }
 .feed-hero__p { margin: 14px 0 0; max-width: 32ch; font-family: var(--font-body); font-size: 14.5px; line-height: 1.55; color: rgba(233, 225, 211, 0.74); text-wrap: balance; }
 .feed-hero__btns { margin-top: 26px; display: flex; flex-direction: column; gap: 10px; width: min(100%, 300px); }
 .feed-hero__cta {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 50px; padding: 0 28px; border: none; border-radius: 50px; cursor: pointer;
   background: #E9E1D3; color: #061B1B; font-family: var(--font-body); font-weight: 700; font-size: 15px;
   -webkit-tap-highlight-color: transparent;
