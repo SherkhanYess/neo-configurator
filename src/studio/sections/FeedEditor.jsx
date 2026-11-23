@@ -270,13 +270,13 @@ function IntroEditor({ intro, hero, update, updateHero }) {
                    onChange={e => updateHero({ sub: e.target.value })} />
           </Field>
           <div className="st-grid2">
-            <Field label="Кнопка — к каталогу">
-              <input className="st-input" value={hero.cta} placeholder={DEFAULT_HERO.cta} maxLength={40}
-                     onChange={e => updateHero({ cta: e.target.value })} />
-            </Field>
-            <Field label="Кнопка — WhatsApp, свой дизайн">
+            <Field label="Кнопка — WhatsApp (сверху)">
               <input className="st-input" value={hero.cta2} placeholder={DEFAULT_HERO.cta2} maxLength={40}
                      onChange={e => updateHero({ cta2: e.target.value })} />
+            </Field>
+            <Field label="Кнопка — к каталогу (снизу)">
+              <input className="st-input" value={hero.cta} placeholder={DEFAULT_HERO.cta} maxLength={40}
+                     onChange={e => updateHero({ cta: e.target.value })} />
             </Field>
           </div>
           <FieldInput f={{ kind: 'image', label: 'Фото пары', aspects: [['4:5', 4 / 5], ['3:4', 3 / 4], ['1:1', 1]], hint: 'Пусто — стоит кольцо с овалом в пальцах. Своё: руки двоих, вертикальное или квадратное.' }}

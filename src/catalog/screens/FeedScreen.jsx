@@ -31,8 +31,8 @@ import { HOME_TITLE } from '../data/org.js';
 /**
  * Обложка бренда — первый экран: чёрно-белое фото (загружается в админке,
  * сайт сам делает его чёрно-белым), знак taena и обещание. Две кнопки:
- * «Смотреть каталог» — вниз, к моделям; «Написать в WhatsApp» — общий
- * вопрос, тип ОБ (решение владельца, 23.11.2026; раньше было «Обсудить свой
+ * сверху, залитая, «Написать в WhatsApp» — общий вопрос, тип ОБ; под ней
+ * контуром «Смотреть каталог» — вниз, к моделям (решение владельца, 23.11.2026; раньше было «Обсудить свой
  * дизайн», тип ИД — он остался на странице модели).
  */
 export function Hero({ hero, onShow, onWrite }) {
@@ -44,8 +44,8 @@ export function Hero({ hero, onShow, onWrite }) {
         <h1 className="feed-hero__t">{typo(hero.title)}</h1>
         {hero.sub && <p className="feed-hero__p">{typo(hero.sub)}</p>}
         <div className="feed-hero__btns">
-          <button type="button" className="feed-hero__cta" onClick={onShow}>{hero.cta}</button>
-          <button type="button" className="feed-hero__cta feed-hero__cta--line" onClick={onWrite}>{WA_ICON}{hero.cta2}</button>
+          <button type="button" className="feed-hero__cta" onClick={onWrite}>{WA_ICON}{hero.cta2}</button>
+          <button type="button" className="feed-hero__cta feed-hero__cta--line" onClick={onShow}>{hero.cta}</button>
         </div>
       </div>
     </section>
