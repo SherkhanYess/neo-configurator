@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { CITIES, currentCity, hasChosenCity, rememberCity, waNumber } from '../../lib/city.js';
 import { leadCode, PAGES } from '../../lib/leadCode.js';
 import { waMessage } from '../../lib/waMessage.js';
-import { track, EVENTS, readUtm } from '../../lib/track.js';
+import { track, EVENTS, readCodeUtm } from '../../lib/track.js';
 import { SHOWROOMS } from '../../data/org.js';
 import Sheet from './Sheet.jsx';
 
@@ -28,7 +28,7 @@ export function useWhatsApp(page = PAGES.other) {
   const [pending, setPending] = useState(null);
 
   const go = useCallback((city, { type, ctx, props }) => {
-    const utm  = readUtm();
+    const utm  = readCodeUtm();
     const text = waMessage(type, { ...ctx, city }, utm, page);
     track(EVENTS.WA_CLICK, { ...props, type, city, code: leadCode(type, utm, page) });
     window.location.href = `https://wa.me/${waNumber(city)}?text=${encodeURIComponent(text)}`;

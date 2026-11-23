@@ -2,7 +2,7 @@
 // Каждая строка таблицы входов, номер объявления, примеры, хранение меток.
 import { leadCode, entryCode, sourceLatin, adShort, PAGES } from '../src/catalog/lib/leadCode.js';
 import { waMessage, withoutCode } from '../src/catalog/lib/waMessage.js';
-import { captureUtm, SESSION_KEY, LAST_KEY, KEEP_MS } from '../src/catalog/lib/utmStore.js';
+import { captureUtm, codeUtm, SESSION_KEY, LAST_KEY, FIRST_KEY, KEEP_MS } from '../src/catalog/lib/utmStore.js';
 
 let ok = 0, fail = 0;
 const is = (name, got, want) => {
@@ -124,6 +124,48 @@ const T0 = Date.UTC(2026, 10, 11);
 
   const broken = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } };
   is('хранилище недоступно — не падает', entryCode(captureUtm({ search: AD, session: broken, local: broken, now: T0 })), 'ia');
+}
+
+console.log('\nкод — по первому входу за 30 дней (владелец 23.11.2026):');
+{
+  const l = store();
+  const day = 86400000;
+  // Пришёл с рекламы, ушёл в профиль, через день вернулся по ссылке из шапки и написал.
+  captureUtm({ search: AD, session: store(), local: l, now: T0 });
+  const s2 = store();
+  const visit = captureUtm({ search: '?utm_source=instagram&utm_medium=bio', session: s2, local: l, now: T0 + day });
+  is('визит — из шапки', entryCode(visit), 'ib');
+  const cu = codeUtm({ session: s2, local: l, now: T0 + day });
+  is('код — по рекламе, с номером объявления', leadCode('price', cu, PAGES.model), '[T·ia:51l97-ОБ·m]');
+  is('первый вход не перезаписан', JSON.parse(l.getItem(FIRST_KEY)).utm.utm_medium, 'performance');
+
+  // Прямой заход без меток первым входом не становится.
+  const l2 = store();
+  captureUtm({ search: '', session: store(), local: l2, now: T0 });
+  is('прямой заход — первого входа нет', l2.getItem(FIRST_KEY), null);
+  const s3 = store();
+  captureUtm({ search: '?utm_source=instagram&utm_medium=stories', session: s3, local: l2, now: T0 + day });
+  is('первый вход с метками — сторис', entryCode(codeUtm({ session: s3, local: l2, now: T0 + day })), 'is');
+
+  // Через 30 дней первым становится следующий вход с метками.
+  const s4 = store();
+  captureUtm({ search: '?utm_source=instagram&utm_medium=bio', session: s4, local: l, now: T0 + KEEP_MS + day });
+  is('после 30 дней — новый первый вход', entryCode(codeUtm({ session: s4, local: l, now: T0 + KEEP_MS + day })), 'ib');
+
+  // Ссылка-намёк несёт вход отправителя — она сильнее первого входа получателя.
+  const s5 = store();
+  captureUtm({ search: '?utm_source=ia&utm_medium=hint', session: s5, local: l, now: T0 + 2 * day });
+  is('намёк сильнее первого входа', entryCode(codeUtm({ session: s5, local: l, now: T0 + 2 * day })), 'ia');
+
+  // Был на сайте до правила: первым входом становится сохранённый последний.
+  const l3 = store();
+  l3.setItem(LAST_KEY, JSON.stringify({ utm: { utm_source: 'instagram', utm_medium: 'bio' }, at: T0 }));
+  const s6 = store();
+  captureUtm({ search: AD, session: s6, local: l3, now: T0 + day });
+  is('старый посетитель — первый вход из сохранённого', entryCode(codeUtm({ session: s6, local: l3, now: T0 + day })), 'ib');
+
+  const broken = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } };
+  is('хранилище недоступно — не падает', codeUtm({ session: broken, local: broken, now: T0 }), {});
 }
 
 console.log('\nпревью без кода:');

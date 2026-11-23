@@ -11,6 +11,7 @@
 // identifying is collected here; the city is derived server-side from the
 // request and never a precise location.
 
+import { codeUtm } from './utmStore.js';
 import { mirrorToPixel } from './pixel.js';
 
 const SESSION_KEY = 'nd_sid';
@@ -102,6 +103,12 @@ function isStaff() {
 export function readUtm() {
   try { return JSON.parse(sessionStorage.getItem(UTM_KEY) ?? '{}') ?? {}; }
   catch { return {}; }
+}
+
+/** Метки для кода обращения WhatsApp — первый вход на сайт за 30 дней (lib/utmStore.js). */
+export function readCodeUtm() {
+  try { return codeUtm({ session: sessionStorage, local: localStorage }); }
+  catch { return readUtm(); }
 }
 
 // Guards against double-sends from React effects running twice in development

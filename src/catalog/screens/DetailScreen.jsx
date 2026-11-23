@@ -12,7 +12,7 @@ import { waMessage, withoutCode } from '../lib/waMessage.js';
 import { leadCode, sourceLatin, PAGES } from '../lib/leadCode.js';
 import { currentCity } from '../lib/city.js';
 import { useWhatsApp } from '../components/model/whatsapp.jsx';
-import { readUtm } from '../lib/track.js';
+import { readCodeUtm } from '../lib/track.js';
 import HintSheet from '../components/model/HintSheet.jsx';
 import GlassBar from '../components/model/GlassBar.jsx';
 import { Engraving, Like, Pair, Service, Fitting, Proof, Others, Questions, Final } from '../components/model/Sections.jsx';
@@ -323,7 +323,7 @@ export default function DetailScreen({ ijewel }) {
   const fromHint = new URLSearchParams(location.search).get('utm_medium') === 'hint';
 
   const ctx = { model, shape: shapeLabel, carat, metalLabel, purity, gemLabel: gem1Label };
-  const utm = readUtm();
+  const utm = readCodeUtm();
   const props = { model: shankId, cast, shape, carat, price: price ?? null };
 
   const hintLink = (() => {

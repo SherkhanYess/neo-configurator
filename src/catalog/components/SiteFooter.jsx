@@ -1,7 +1,7 @@
 import { ORG, SHOWROOMS, INSTAGRAM_HANDLE } from '../data/org.js';
 import { waMessage } from '../lib/waMessage.js';
 import { leadCode, PAGES } from '../lib/leadCode.js';
-import { track, EVENTS, readUtm } from '../lib/track.js';
+import { track, EVENTS, readCodeUtm } from '../lib/track.js';
 import { useReputation } from '../lib/reputation.js';
 
 
@@ -77,7 +77,7 @@ function InstagramIcon() {
 function Showroom({ s }) {
   // Код обращения в тексте — как у всех кнопок сайта. Тип — ОБ (общий
   // вопрос), страница — «остальное», шоурум — тот, на который нажали.
-  const utm = readUtm();
+  const utm = readCodeUtm();
   const waHref = `https://wa.me/${s.wa}?text=${encodeURIComponent(waMessage('price', { city: s.city }, utm, PAGES.other))}`;
   const onWa = () => track(EVENTS.WA_CLICK, { type: 'price', place: 'footer', city: s.city, code: leadCode('price', utm, PAGES.other) });
 
