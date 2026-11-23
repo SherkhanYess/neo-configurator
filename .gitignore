@@ -25,3 +25,7 @@ dist-ssr
 
 # Локальный netlify dev
 .netlify
+
+# PDF-каталог (npm run catalog:pdf)
+taena-katalog-*.pdf
+taena-katalog-*.html
