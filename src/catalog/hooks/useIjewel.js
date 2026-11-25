@@ -376,23 +376,23 @@ export function useIjewel(fileId = RING_FILE_ID) {
     try {
       const heads = getComponent('head');
       if (heads && shapeTag) {
-        // Register the default (round+classic) so RC knows what to replace
-        const defaultHead = heads.variations?.find(
-          x => matchTag(x, 'shape: round') && matchTag(x, 'cast: classic')
-        ) ?? heads.variations?.[0];
-        if (defaultHead) {
-          await applyVariation(heads, defaultHead);
-          // Сцена теперь с головкой по умолчанию — так и запоминаем. Раньше
-          // память оставалась от прошлой модели, и выбор той же огранки на
-          // новой модели не срабатывал.
-          lastRef.current.head = 'shape: round|cast: classic';
-        }
+        // Регистрируем ту головку, что уже стоит в сцене (selectedIndex), —
+        // тогда движок спрячет её при подстановке нужной. Раньше здесь была
+        // жёстко «круг + классика», а стартовая в сцене iJewel — овал: овал
+        // оставался видимым под любой огранкой, и радиант с изумрудом (они
+        // меньше овала) выглядели овальными бриллиантами (найдено 25.11.2026).
+        const defaultHead = heads.variations?.[heads.selectedIndex]
+          ?? heads.variations?.find(x => matchTag(x, 'shape: round') && matchTag(x, 'cast: classic'))
+          ?? heads.variations?.[0];
+        if (defaultHead) await applyVariation(heads, defaultHead);
+        // Что стоит теперь, по тегам не всегда понятно — память сбрасываем, а
+        // не оставляем от прошлой модели (иначе та же огранка на новой модели
+        // не подставлялась).
+        lastRef.current.head = null;
 
         const v = heads.variations?.find(x => matchTag(x, shapeTag) && matchTag(x, castTag));
-        if (v && v !== defaultHead) {
-          lastRef.current.head = `${shapeTag ?? ''}|${castTag ?? ''}`;
-          await applyVariation(heads, v);
-        }
+        if (v && v !== defaultHead) await applyVariation(heads, v);
+        if (v) lastRef.current.head = `${shapeTag ?? ''}|${castTag ?? ''}`;
       }
 
       await ensureShank(targetShank);
