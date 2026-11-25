@@ -10,7 +10,7 @@
 
 const SCRIPTS = [
   'https://releases.ijewel3d.com/libs/webgi-v0/bundle-0.22.0.js',
-  'https://releases.ijewel3d.com/libs/mini-viewer/0.6.8/bundle.nowebgi.iife.js',
+  'https://releases.ijewel3d.com/libs/mini-viewer/0.6.40/bundle.nowebgi.iife.js',
 ];
 
 let loading = null;
