@@ -3,6 +3,41 @@ export const RING_FILE_ID   = 'MBYHa_BtQluSyH-pAufiAg';
 export const PUSETЫ_FILE_ID = 'W_rSwFUyS_CtAyfx1BTS1A';
 const INSTANCE = 'neodiamondkz';
 
+// Ракурс кольца на странице модели — в коде, а не в сцене iJewel: три
+// четверти сверху-сбоку, с запасом, чтобы Neo с боковыми камнями и ореол
+// влезали целиком. Раньше камера бралась из сцены, и любое пересохранение в
+// iJewel (Playground, 25.11.2026) сбивало вид. Только для сцены колец: у
+// пусет своя сцена и своя камера.
+export const CAMERA_POSE = { position: [-0.62, 3.10, 0.90], target: [0, 0.2, 0] };
+const isRingScene = () => window.__nd_viewer_file_id === RING_FILE_ID;
+
+/**
+ * Останавливает подсказку «покрутите», не трогая камеру: при старте она
+ * запоминает, где стоит камера, и каждый кадр возвращает её туда — запущенная
+ * раньше нас, она держала камеру сцены и перетирала наш ракурс.
+ */
+function stopPromptOf(viewer) {
+  try {
+    const p = viewer.getPluginByType('InteractionPromptPlugin');
+    if (p?.animationRunning) p.stopAnimation({ reset: false });
+  } catch { /* не критично для просмотра */ }
+}
+
+/** Ставит камеру сцены колец в CAMERA_POSE — сразу, без анимации. */
+function poseCamera(viewer) {
+  if (!isRingScene()) return;
+  try {
+    const cam = viewer?.scene?.activeCamera;
+    if (!cam) return;
+    stopPromptOf(viewer);
+    cam.position.set(...CAMERA_POSE.position);
+    cam.target.set(...CAMERA_POSE.target);
+    cam.positionUpdated?.(true);
+    cam.targetUpdated?.(true);
+    viewer.setDirty?.();
+  } catch { /* не критично для просмотра */ }
+}
+
 const normalizeTag = (t) => (t ?? '').replace(/:\s*/, ': ').toLowerCase().trim();
 
 const METAL_RU = {
@@ -189,6 +224,17 @@ export function useIjewel(fileId = RING_FILE_ID) {
         cameraViews.__nd_patched = true;
         const _orig = cameraViews.animateToFitObject.bind(cameraViews);
         cameraViews.animateToFitObject = async function(obj, mult, dur, ease, opts) {
+          if (isRingScene()) {
+            stopPromptOf(viewer);
+            try {
+              const view = this.getCurrentCameraView?.();
+              if (view?.position?.set && view?.target?.set) {
+                view.position.set(...CAMERA_POSE.position);
+                view.target.set(...CAMERA_POSE.target);
+                return this.animateToView(view, dur ?? 600, ease);
+              }
+            } catch (_) {}
+          }
           if (this.camViews?.length > 0) {
             return this.animateToView(this.camViews[0], dur ?? 600, ease);
           }
@@ -211,6 +257,20 @@ export function useIjewel(fileId = RING_FILE_ID) {
           return _orig(obj, mult, dur, ease, opts);
         };
       }
+
+      // Камера проекта сцены колец — тоже наша: просмотрщик ставит её сам
+      // после загрузки, позже нас.
+      if (isRingScene()) {
+        try {
+          const camCfg = viewer.getPluginByType('IjewelEditorPlugin')?.project?.cameraConfig;
+          if (camCfg?.position && camCfg?.target) {
+            const [px, py, pz] = CAMERA_POSE.position, [tx, ty, tz] = CAMERA_POSE.target;
+            Object.assign(camCfg.position, { x: px, y: py, z: pz });
+            Object.assign(camCfg.target, { x: tx, y: ty, z: tz });
+          }
+        } catch (_) {}
+      }
+      poseCamera(viewer);
 
       const bumpAndFit = () => { bump(); };
       if (ringRef.current) ringRef.current.addEventListener('componentProcessed', bumpAndFit);
@@ -314,10 +374,12 @@ export function useIjewel(fileId = RING_FILE_ID) {
     try {
       const heads = getComponent('head');
       if (heads && shapeTag) {
-        // Register the default (round+classic) so RC knows what to replace
-        const defaultHead = heads.variations?.find(
-          x => matchTag(x, 'shape: round') && matchTag(x, 'cast: classic')
-        ) ?? heads.variations?.[0];
+        // Регистрируем головку, что уже стоит в сцене (selectedIndex): стартовая
+        // в сцене iJewel — овал, и при «круг по умолчанию» овал оставался
+        // видимым под любой огранкой (радиант и изумруд — внутри овала).
+        const defaultHead = heads.variations?.[heads.selectedIndex]
+          ?? heads.variations?.find(x => matchTag(x, 'shape: round') && matchTag(x, 'cast: classic'))
+          ?? heads.variations?.[0];
         if (defaultHead) await applyVariation(heads, defaultHead);
 
         const v = heads.variations?.find(x => matchTag(x, shapeTag) && matchTag(x, castTag));
@@ -329,10 +391,11 @@ export function useIjewel(fileId = RING_FILE_ID) {
 
       const shanks = getComponent('shank');
       if (shanks && shankName) {
-        // Register the default shank (Sirius) so RC knows what to replace
-        const defaultShank = shanks.variations?.find(
-          x => (x.title ?? x.name ?? '').replace('.glb', '').toLowerCase() === 'sirius'
-        ) ?? shanks.variations?.[0];
+        // Та шинка, что уже стоит в сцене (стартовая — Neo): при «Sirius по
+        // умолчанию» Neo с боковыми грушами оставалась видна под Sirius.
+        const defaultShank = shanks.variations?.[shanks.selectedIndex]
+          ?? shanks.variations?.find(x => (x.title ?? x.name ?? '').replace('.glb', '').toLowerCase() === 'sirius')
+          ?? shanks.variations?.[0];
         if (defaultShank) await applyVariation(shanks, defaultShank);
 
         const v = shanks.variations?.find(
@@ -345,6 +408,8 @@ export function useIjewel(fileId = RING_FILE_ID) {
       }
     } finally {
       await new Promise(r => setTimeout(r, 350));
+      // Кольцо собрано — ракурс ещё раз наш.
+      poseCamera(viewerRef.current);
       setIsConfigured(true);
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
