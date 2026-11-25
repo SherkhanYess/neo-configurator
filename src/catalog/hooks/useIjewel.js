@@ -2,6 +2,34 @@ import { useRef, useCallback, useState, useMemo, useEffect } from 'react';
 export const RING_FILE_ID   = 'MBYHa_BtQluSyH-pAufiAg';
 const INSTANCE = 'neodiamondkz';
 
+// Ракурс кольца на странице модели — в коде, а не в сцене iJewel: три
+// четверти сверху-сбоку, как на студийных рендерах (public/assets/rings), и
+// с запасом по краям, чтобы Neo с боковыми камнями и ореол влезали целиком.
+// Сцена: кольцо в плоскости XY, камень сверху (+Y), отверстие вдоль Z.
+export const CAMERA_POSE = { position: [-0.62, 3.10, 0.90], target: [0, 0.2, 0] };
+
+/** Останавливает подсказку «покрутите», не трогая камеру (см. setupViewer). */
+function stopPromptOf(viewer) {
+  try {
+    const p = viewer.getPluginByType('InteractionPromptPlugin');
+    if (p?.animationRunning) p.stopAnimation({ reset: false });
+  } catch { /* не критично для просмотра */ }
+}
+
+/** Ставит камеру в CAMERA_POSE — сразу, без анимации. */
+function poseCamera(viewer) {
+  try {
+    const cam = viewer?.scene?.activeCamera;
+    if (!cam) return;
+    stopPromptOf(viewer);
+    cam.position.set(...CAMERA_POSE.position);
+    cam.target.set(...CAMERA_POSE.target);
+    cam.positionUpdated?.(true);
+    cam.targetUpdated?.(true);
+    viewer.setDirty?.();
+  } catch { /* не критично для просмотра */ }
+}
+
 // Метки вариаций из 3D-сцены. Ашер в сцене iJewel подписан «shape: asher»
 // (с одной s), а на сайте — «asscher»: приводим оба к одному, чтобы огранка
 // находилась при любом написании (и не сломалась, если в сцене исправят).
@@ -191,35 +219,48 @@ export function useIjewel(fileId = RING_FILE_ID) {
       ringRef.current = viewer.getPluginByType('RingConfigurator');
       matRef.current  = viewer.getPluginByType('MaterialConfiguratorPlugin');
 
-      // Camera override — intercept animateToFitObject so the ring always
-      // lands at the designer's saved camera pose instead of auto-fitting.
+      // Камера: при каждой смене оправы или шинки просмотрщик зовёт
+      // animateToFitObject — перехватываем и ставим НАШ ракурс из кода
+      // (CAMERA_POSE), а не камеру, сохранённую в сцене. Раньше брали из сцены,
+      // и любое пересохранение в iJewel (Playground, 25.11.2026) сбивало вид на
+      // сайте: кольцо смотрело сверху и слишком крупно.
+      //
+      // Подсказку «покрутите» (рука, покачивание) останавливаем перед каждой
+      // постановкой ракурса: при старте она запоминает, где стоит камера, и
+      // потом каждый кадр возвращает камеру туда. Стартовала раньше нас — и
+      // держала камеру сцены, перетирая наш ракурс. Остановленная без сброса,
+      // при следующем старте она запомнит уже наш.
+      const stopPrompt = () => stopPromptOf(viewer);
+      // Камера сцены в проекте — тоже наша: просмотрщик сам ставит её после
+      // загрузки (позже нас), и без подмены возвращал вид из сцены.
+      try {
+        const camCfg = viewer.getPluginByType('IjewelEditorPlugin')?.project?.cameraConfig;
+        if (camCfg?.position && camCfg?.target) {
+          const [px, py, pz] = CAMERA_POSE.position, [tx, ty, tz] = CAMERA_POSE.target;
+          Object.assign(camCfg.position, { x: px, y: py, z: pz });
+          Object.assign(camCfg.target, { x: tx, y: ty, z: tz });
+        }
+      } catch { /* не критично для просмотра */ }
       const cameraViews = viewer.getPluginByType('CameraViews');
       if (cameraViews && !cameraViews.__nd_patched) {
         cameraViews.__nd_patched = true;
         const _orig = cameraViews.animateToFitObject.bind(cameraViews);
         cameraViews.animateToFitObject = async function(obj, mult, dur, ease, opts) {
-          if (this.camViews?.length > 0) {
-            return this.animateToView(this.camViews[0], dur ?? 600, ease);
-          }
+          stopPrompt();
           try {
-            const editorPlugin = viewer.getPluginByType('IjewelEditorPlugin');
-            const camCfg = editorPlugin?.project?.cameraConfig;
-            if (camCfg?.position && camCfg?.target) {
-              const view = this.getCurrentCameraView?.();
-              if (view?.position?.set) {
-                view.position.set(camCfg.position.x, camCfg.position.y, camCfg.position.z);
-                if (view.target?.set) {
-                  view.target.set(camCfg.target.x, camCfg.target.y, camCfg.target.z);
-                } else {
-                  Object.assign(view.target, camCfg.target);
-                }
-                return this.animateToView(view, dur ?? 600, ease);
-              }
+            const view = this.getCurrentCameraView?.();
+            if (view?.position?.set && view?.target) {
+              view.position.set(...CAMERA_POSE.position);
+              if (view.target.set) view.target.set(...CAMERA_POSE.target);
+              else Object.assign(view.target, { x: CAMERA_POSE.target[0], y: CAMERA_POSE.target[1], z: CAMERA_POSE.target[2] });
+              return this.animateToView(view, dur ?? 600, ease);
             }
           } catch { /* не критично для просмотра */ }
           return _orig(obj, mult, dur, ease, opts);
         };
       }
+      // И сразу, на каждой странице модели, — кольцо открывается в нашем ракурсе.
+      poseCamera(viewer);
 
       // Подписки — один раз на просмотрщик. Раньше каждый заход на страницу
       // модели добавлял ещё по обработчику: после десятка моделей каждое
@@ -336,7 +377,12 @@ export function useIjewel(fileId = RING_FILE_ID) {
     const shanks = getComponent('shank');
     if (!shanks || !name) return;
     if (!shankKnownRef.current) {
-      const defaultShank = shanks.variations?.find(x => shankName(x).toLowerCase() === 'sirius') ?? shanks.variations?.[0];
+      // Та шинка, что уже стоит в сцене (selectedIndex), — как с головкой:
+      // стартовая в сцене iJewel — Neo, и при «Sirius по умолчанию» Neo с
+      // боковыми грушами оставалась видна под Sirius (25.11.2026).
+      const defaultShank = shanks.variations?.[shanks.selectedIndex]
+        ?? shanks.variations?.find(x => shankName(x).toLowerCase() === 'sirius')
+        ?? shanks.variations?.[0];
       if (defaultShank) {
         await applyVariation(shanks, defaultShank);
         lastRef.current.shank = shankName(defaultShank);
@@ -398,6 +444,9 @@ export function useIjewel(fileId = RING_FILE_ID) {
       await ensureShank(targetShank);
     } finally {
       await new Promise(r => setTimeout(r, 350));
+      // Кольцо собрано — ракурс ещё раз наш: за время сборки просмотрщик мог
+      // поставить камеру из сцены.
+      poseCamera(viewerRef.current);
       setIsConfigured(true);
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
