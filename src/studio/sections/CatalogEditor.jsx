@@ -16,7 +16,7 @@ import { addModelToSite, clearLeftovers, findLeftovers, planRemoval, removeModel
 // Модель держится за шинку в 3D-сцене iJewel — её точное имя вводят при
 // добавлении. Теги огранок и оправ — в коде: опечатка там сломала бы просмотр.
 
-const CAST_NAMES = { classic: 'на лапках', halo: 'с ореолом', bezel: 'в ободке' };
+const CAST_NAMES = { classic: 'на лапках', halo: 'с ореолом', bezel: 'в ободке', solid: 'цельное кольцо' };
 
 const CAST_LABELS = { halo: 'Ореол (Halo)', bezel: 'Ободок (Bezel)' };
 
@@ -338,14 +338,17 @@ function AddDialog({ onClose, onDone }) {
       <Field label="Название на сайте" hint="Как её увидит покупатель">
         <input className="st-input" value={form.name} maxLength={40} placeholder="Aurora" onChange={e => set('name')(e.target.value)} />
       </Field>
-      <Field label="Шинка в 3D" hint="Точное имя вариации шинки в iJewel, латиницей. Сначала добавьте шинку в сцену iJewel — без неё 3D на странице модели не покажет кольцо">
+      <Field label={form.mount === 'solid' ? 'Имя в 3D' : 'Шинка в 3D'}
+             hint={form.mount === 'solid'
+               ? 'Латиницей, как в тегах файлов iJewel: для тега cast_rise — Rise. Файлы кольца лежат в папке Head с тегами cast_<имя> и shape_<огранка>'
+               : 'Точное имя вариации шинки в iJewel, латиницей. Сначала добавьте шинку в сцену iJewel — без неё 3D на странице модели не покажет кольцо'}>
         <input className="st-input" value={form.shank} maxLength={30} placeholder="Aurora" autoCapitalize="off" autoCorrect="off" spellCheck={false}
                onChange={e => set('shank')(e.target.value)} />
       </Field>
       <div className="st-field">
         <span className="st-field__label">Как держится камень</span>
         <div className="st-chips">
-          {[['prongs', 'На лапках'], ['bezel', 'В ободке']].map(([v, l]) => (
+          {[['prongs', 'На лапках'], ['bezel', 'В ободке'], ['solid', 'Цельное кольцо']].map(([v, l]) => (
             <button key={v} type="button" className={`st-chip${form.mount === v ? ' is-on' : ''}`} aria-pressed={form.mount === v} onClick={() => set('mount')(v)}>{l}</button>
           ))}
         </div>

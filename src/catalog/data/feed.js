@@ -30,6 +30,8 @@ const SEED = {
   'Neo Luxe|classic':    { photo: 'neo-luxe.webp',    text: 'Бриллианты продолжаются по шинке. Кольцо собирает свет и сверху, и сбоку.' },
   'Sirius Luxe|halo':    { photo: 'halo-luxe.webp',   text: 'Ореол вокруг камня и дорожка по шинке. Свет идёт со всех сторон.' },
   'Bezel|bezel':         { photo: 'bezel.webp',       text: 'Камень в сплошном золотом ободке. Ничего не выступает и не цепляется.' },
+  // Своего фото в public/assets/feed нет — до фото из админки стоит рендер.
+  'Rise|solid':          { photo: null,               text: 'Шинка поднимается к камню двумя линиями. Бриллиант на лапках будто парит над рукой.' },
 };
 
 // Кадр «на руке» — пауза в ленте после указанной по счёту модели. Без фото не
@@ -95,7 +97,7 @@ export function feedBase(products) {
     .map(r => {
       const key = keyOf(r.shank, r.cast);
       const seed = SEED[key];
-      const own = seed ? feedPhoto(seed.photo) : null;
+      const own = seed?.photo ? feedPhoto(seed.photo) : null;
       return {
         key, model: r.name, shank: r.shank, cast: r.cast, enabled: r.enabled !== false,
         text: seed?.text ?? '',

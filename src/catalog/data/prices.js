@@ -17,6 +17,7 @@ export const PRICE_DEFAULTS = {
     'Sirius':      550000,
     'Sirius Luxe': 650000,
     'Bezel':       550000,
+    'Rise':        550000,
   },
   casts: {
     halo:  150000,

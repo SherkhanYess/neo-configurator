@@ -32,7 +32,26 @@ export const CASTS = [
   { id: 'classic', label: 'Classic' },
   { id: 'halo',    label: 'Halo' },
   { id: 'bezel',   label: 'Bezel' },
+  { id: 'solid',   label: 'Solid' },
 ];
+
+// Цельное кольцо (оправа «solid»): шинка, каст и камень — один файл 3D, своей
+// шинки в сцене нет. Пример — RISE (26.11.2026). В iJewel такие файлы лежат в
+// папке Head с тегами cast_<имя модели> и shape_<огранка>; шинку на странице
+// прячем. Огранок у модели столько, сколько таких файлов, — список здесь,
+// потому что он нужен и пререндеру, у которого 3D нет.
+export const SOLID_SHAPES = {
+  Rise: ['round', 'oval', 'pear', 'marquise', 'heart', 'cushion', 'princess', 'asscher'],
+};
+
+export const isSolid = (castId) => castId === 'solid';
+
+/** Огранки модели по порядку SHAPES — или null, если у модели все. */
+export function modelShapeIds(shankId, castId) {
+  if (!isSolid(castId)) return null;
+  const own = SOLID_SHAPES[shankId];
+  return own ? SHAPES.map(s => s.id).filter(id => own.includes(id)) : null;
+}
 
 // Valid shank × cast combinations.
 // Rule: Bezel shank → only bezel cast. All other shanks → classic + halo.
@@ -46,6 +65,7 @@ export const VALID_COMBOS = [
   { shank: 'Sirius Luxe', cast: 'classic' },
   { shank: 'Sirius Luxe', cast: 'halo' },
   { shank: 'Bezel',       cast: 'bezel' },
+  { shank: 'Rise',        cast: 'solid' },
 ];
 
 // Имя модели по паре «шинка + оправа» (Sirius + halo = «Halo» и т. п.).
@@ -59,6 +79,7 @@ const MODEL_NAMES = {
   'Sirius Luxe|classic': 'Sirius Luxe',
   'Sirius Luxe|halo':    'Halo Luxe',
   'Bezel|bezel':         'Bezel',
+  'Rise|solid':          'Rise',
 };
 
 export function modelName(shankId, castId) {
@@ -78,6 +99,7 @@ const RENDERS = {
   'Sirius Luxe|classic': 'sirius-luxe',
   'Sirius Luxe|halo':    'halo-luxe',
   'Bezel|bezel':         'bezel',
+  'Rise|solid':          'rise',
 };
 
 export const renderSlug = (shankId, castId) => RENDERS[`${shankId}|${castId}`] ?? null;
@@ -136,3 +158,8 @@ export const CAST_IJEWEL = {
   halo:    'cast: halo',
   bezel:   'cast: bezel',
 };
+
+/** Метка оправы в iJewel. У цельного кольца она — имя модели: cast_rise. */
+export function castTagFor(shankId, castId) {
+  return isSolid(castId) ? `cast: ${String(shankId).toLowerCase()}` : CAST_IJEWEL[castId];
+}

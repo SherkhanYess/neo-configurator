@@ -1,6 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { useParams, useLocation } from 'react-router-dom';
-import { SHAPES, SHAPE_IJEWEL, CAST_IJEWEL, shapeImage } from '../data/config.js';
+import { SHAPES, SHAPE_IJEWEL, castTagFor, isSolid, modelShapeIds, shapeImage } from '../data/config.js';
 import { ringOf, shankFromSlug } from '../data/models.js';
 import { calcPrice, formatPrice, wasPrice } from '../data/priceCalc.js';
 import WasPrice from '../components/WasPrice.jsx';
@@ -148,9 +148,12 @@ export default function DetailScreen({ ijewel }) {
   useEffect(() => {
     if (!ijewel.isReady || !hasVariations) return;
 
-    const sv = ijewel.shankVariations.find(v => v.id === shankId) ??
+    // Цельному кольцу (RISE) шинка из сцены не нужна — у него её нет.
+    const solid = isSolid(castParam);
+    const sv = solid ? null :
+               ijewel.shankVariations.find(v => v.id === shankId) ??
                ijewel.shankVariations.find(v => v.id.toLowerCase() === shankId.toLowerCase());
-    if (!sv) return;
+    if (!solid && !sv) return;
 
     // Reset all selection UI
     setShape(shapeParam);
@@ -168,7 +171,7 @@ export default function DetailScreen({ ijewel }) {
     // Phase 2 fires only AFTER that render, guaranteeing the loader is on screen
     // before the SDK makes any 3D changes.
     ijewel.resetConfigured();
-    setPendingInit({ shapeTag: SHAPE_IJEWEL[shapeParam], castTag: CAST_IJEWEL[castParam], shankName: sv.id });
+    setPendingInit({ shapeTag: SHAPE_IJEWEL[shapeParam], castTag: castTagFor(shankId, castParam), shankName: sv?.id ?? null, solid });
   }, [cardKey, ijewel.isReady, hasVariations]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ─── Phase 2: Apply 3D changes after loader is painted ──────────────────────
@@ -240,16 +243,16 @@ export default function DetailScreen({ ijewel }) {
   const handleShapeChange = useCallback((newShape) => {
     setShape(newShape);
     track(EVENTS.CONFIG_CHANGE, { field: 'shape', value: newShape });
-    ijewel.applyHead(SHAPE_IJEWEL[newShape], CAST_IJEWEL[castRef.current]);
+    ijewel.applyHead(SHAPE_IJEWEL[newShape], castTagFor(shankId, castRef.current));
     syncUrl(castRef.current, newShape);
-  }, [ijewel, syncUrl]);
+  }, [ijewel, syncUrl, shankId]);
 
   const handleHalo = useCallback((on) => {
     const next = on ? 'halo' : 'classic';
     setCast(next);
     castRef.current = next;
     track(EVENTS.CONFIG_CHANGE, { field: 'halo', value: on, model: shankId });
-    ijewel.applyHead(SHAPE_IJEWEL[shapeRef.current], CAST_IJEWEL[next]);
+    ijewel.applyHead(SHAPE_IJEWEL[shapeRef.current], castTagFor(shankId, next));
     syncUrl(next, shapeRef.current);
   }, [ijewel, shankId, syncUrl]);
 
@@ -290,7 +293,11 @@ export default function DetailScreen({ ijewel }) {
   const model       = ringName(productCfg, shankId, cast);
   const productName = [model, shapeLabel].join(' ');
   const allowed     = new Set(enabledShapes(productCfg).map(s => s.id));
-  const shapes      = SHAPES.filter(s => allowed.has(s.id) || s.id === shape);
+  // У цельного кольца огранки свои — сколько файлов в 3D (у RISE их восемь).
+  const own         = modelShapeIds(shankId, cast);
+  const shapes      = SHAPES.filter(s => (allowed.has(s.id) || s.id === shape) && (!own || own.includes(s.id)));
+  // Цельное кольцо — один металл на всё: комбинированного золота у него нет.
+  const solid       = isSolid(cast);
 
   const choices = { shankLabel: shankId, cast, castLabel: cast, carat, purity, gem1Label, gem2Label };
 
@@ -410,7 +417,7 @@ export default function DetailScreen({ ijewel }) {
 
             <div className="mp-fold">
               <button type="button" className="mp-fold__btn" aria-expanded={moreOpen} onClick={() => setMoreOpen(v => !v)}>
-                <span>Проба и комбинированное золото</span>{CHEV}
+                <span>{solid ? 'Проба золота' : 'Проба и комбинированное золото'}</span>{CHEV}
               </button>
               {moreOpen && (
                 <div className="mp-fold__body">
@@ -423,11 +430,13 @@ export default function DetailScreen({ ijewel }) {
                       </button>
                     ))}
                   </div>
-                  <label className="mp-toggle">
-                    <input type="checkbox" checked={!!combinedGold} onChange={e => handleToggleCombined(e.target.checked)} />
-                    Комбинированное золото
-                  </label>
-                  {combinedGold && ijewel.castMetalOptions?.length > 0 && (
+                  {!solid && (
+                    <label className="mp-toggle">
+                      <input type="checkbox" checked={!!combinedGold} onChange={e => handleToggleCombined(e.target.checked)} />
+                      Комбинированное золото
+                    </label>
+                  )}
+                  {!solid && combinedGold && ijewel.castMetalOptions?.length > 0 && (
                     <div>
                       <div className="mp-head"><span className="mp-head__t">Цвет золота каста</span></div>
                       <DotPicker options={ijewel.castMetalOptions} chosen={castMetal} onChoose={handleCastMetal} />

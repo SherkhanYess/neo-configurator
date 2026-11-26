@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BrowserRouter, Navigate, Routes, Route, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { SHAPES } from './data/config.js';
+import { SHAPES, modelShapeIds } from './data/config.js';
 import { useProductsState } from './data/products.js';
 import { productPath, ringOf, shankFromSlug } from './data/models.js';
 import FeedScreen         from './screens/FeedScreen.jsx';
@@ -27,6 +27,9 @@ function ProductRoute({ ijewel }) {
   const [products, loaded] = useProductsState();
   const shankId = shankFromSlug(products, shank);
   const known = shankId && ringOf(products, shankId, cast) && SHAPES.some(s => s.id === shape);
+  // Огранки, которой у модели нет (у RISE нет изумруда), — на первую из её.
+  const own = known && modelShapeIds(shankId, cast);
+  if (own && !own.includes(shape)) return <Navigate to={productPath(shankId, cast, shape) + window.location.search} replace />;
   if (known) return <DetailScreen ijewel={ijewel} />;
   if (!loaded) return null;
   return <Navigate to="/" replace />;

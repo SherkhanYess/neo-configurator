@@ -37,7 +37,7 @@ const SLUG_GEM   = invert(GEM_SLUG);
 const SLUG_METAL = { white: 'Белое золото', yellow: 'Жёлтое золото', rose: 'Розовое золото' };
 
 const PURITIES = ['585', '750'];
-const CASTS    = ['classic', 'halo', 'bezel'];
+const CASTS    = ['classic', 'halo', 'bezel', 'solid'];
 
 export function encodeBooking(cfg = {}) {
   const p = new URLSearchParams();

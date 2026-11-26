@@ -24,7 +24,7 @@ import { guidePath, minutesLabel, outlineOf } from '../src/catalog/data/guides.j
 import { guideList } from '../src/catalog/data/guidesDefault.js';
 import { mergeProducts, shankSlug as slug } from '../src/catalog/data/models.js';
 import { fromPrice as basePrice, wasPrice } from '../src/catalog/data/priceCalc.js';
-import { renderSlug } from '../src/catalog/data/config.js';
+import { renderSlug, modelShapeIds } from '../src/catalog/data/config.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
@@ -52,8 +52,14 @@ const COMBOS = [];
 // добавленных в админке, рендеров нет — их страницы без своей картинки.
 const MODEL_SLUG = {};
 const PRICE_FALLBACK = {
-  baseByShank: { 'Neo':800000,'Neo Luxe':900000,'Sirius':550000,'Sirius Luxe':650000,'Bezel':550000 },
+  baseByShank: { 'Neo':800000,'Neo Luxe':900000,'Sirius':550000,'Sirius Luxe':650000,'Bezel':550000,'Rise':550000 },
   casts: { halo:150000, bezel:100000 },
+};
+
+// Огранки модели: у цельного кольца (RISE) — только те, что есть в 3D.
+const shapesOf = (shank, cast) => {
+  const own = modelShapeIds(shank, cast);
+  return own ? SHAPES.filter(([id]) => own.includes(id)) : SHAPES;
 };
 
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
@@ -227,7 +233,7 @@ function productJsonLd({ name, price, shapeLabel, path }) {
 function itemListJsonLd(prices) {
   const items = [];
   for (const [shank, cast, model] of COMBOS) {
-    for (const [shapeId, shapeLabel] of SHAPES) {
+    for (const [shapeId, shapeLabel] of shapesOf(shank, cast)) {
       const path = `/product/${slug(shank)}/${cast}/${shapeId}`;
       items.push({
         '@type': 'ListItem',
@@ -317,7 +323,7 @@ function catalogFeed(prices, rep) {
       цены_по_каратам: Object.fromEntries(
         CARAT_OPTIONS.map(ct => [String(ct), configuredPrice(prices, shank, cast, ct)])
       ),
-      страницы: SHAPES.map(([shapeId, shapeLabel]) => ({
+      страницы: shapesOf(shank, cast).map(([shapeId, shapeLabel]) => ({
         огранка: shapeLabel,
         адрес: `${SITE}/product/${slug(shank)}/${cast}/${shapeId}`,
       })),
@@ -356,7 +362,7 @@ function llmsTxt(prices, rep) {
 
 - Кольца с бриллиантом — от ${money(cheapest)}. Базовая цена включает камень 1 карат и золото 585 пробы.
 - Доплата за каждый карат сверх первого — ${money(prices.caratPrice ?? 0)}.
-- Огранка на цену не влияет, доступно ${SHAPES.length} огранок.
+- Огранка на цену не влияет, доступно ${SHAPES.length} огранок${COMBOS.some(([s, c]) => modelShapeIds(s, c)) ? ` (у ${COMBOS.filter(([s, c]) => modelShapeIds(s, c)).map(([s, c, m]) => `${m} — ${shapesOf(s, c).length}`).join(', ')})` : ''}.
 - Работаем и с лабораторными бриллиантами (сертификат IGI или GIA), и с природными (сертификат GIA).
   Цены в каталоге указаны для лабораторных; расчёт с природным камнем — по запросу в WhatsApp.
 - Каждый камень от 0,5 карата — с сертификатом и серийным номером внутри камня.
@@ -483,6 +489,7 @@ async function main() {
   // Каждое сочетание модели и огранки — своя страница с ценой.
   for (const [shapeId, shapeLabel] of SHAPES) {
     for (const [shank, cast, model] of COMBOS) {
+      if (!shapesOf(shank, cast).some(([id]) => id === shapeId)) continue;
       const price = basePrice(prices, shank, cast);
       const name = `${model} ${shapeLabel}`;
       const path = `/product/${slug(shank)}/${cast}/${shapeId}`;

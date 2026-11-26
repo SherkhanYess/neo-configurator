@@ -1,12 +1,14 @@
-import { SHAPES, VALID_COMBOS, PUSETЫ_SHAPES_BY_CAST, PUSETЫ_CASTS, modelName } from './config.js';
+import { SHAPES, VALID_COMBOS, PUSETЫ_SHAPES_BY_CAST, PUSETЫ_CASTS, modelName, modelShapeIds } from './config.js';
 
 // Какие модели есть на сайте — документ /api/get-products, который правится в
 // админке («Модели и цены»): там модели добавляют, удаляют, переименовывают и
 // прячут. Здесь — общие правила для сайта, админки и сборки (без React).
 //
 // Модель — это шинка из 3D-сцены iJewel (её точное имя) и оправа: classic
-// (лапки), halo (ореол — выбор на странице модели) или bezel (ободок). Одна
-// пара «шинка + оправа» — одна строка в rings.
+// (лапки), halo (ореол — выбор на странице модели), bezel (ободок) или solid
+// (цельное кольцо: шинка, каст и камень в одном файле 3D, как RISE; тогда
+// «шинка» — просто имя модели, см. SOLID_SHAPES в config.js). Одна пара
+// «шинка + оправа» — одна строка в rings.
 //
 // Документ версии 2 — полный список: чего в нём нет, того нет на сайте.
 // Версия 1 (до 10.11.2026) хранила только имена и видимость поверх списка из
@@ -14,12 +16,17 @@ import { SHAPES, VALID_COMBOS, PUSETЫ_SHAPES_BY_CAST, PUSETЫ_CASTS, modelName 
 
 export const keyOf = (shank, cast) => `${shank}|${cast}`;
 export const shankSlug = (shank) => String(shank).toLowerCase().replace(/\s+/g, '-');
-/** Адрес страницы модели: /product/sirius-luxe/halo/oval. */
-export const productPath = (shank, cast, shape = 'round') => `/product/${shankSlug(shank)}/${cast}/${shape}`;
+/** Адрес страницы модели: /product/sirius-luxe/halo/oval. Огранки, которой у
+ *  модели нет (у RISE нет изумруда), не бывает — тогда первая из её огранок. */
+export const productPath = (shank, cast, shape = 'round') => {
+  const own = modelShapeIds(shank, cast);
+  const s = own && !own.includes(shape) ? own[0] : shape;
+  return `/product/${shankSlug(shank)}/${cast}/${s}`;
+};
 
 /** Имя шинки в iJewel: латиница, цифры и пробелы — оно же ключ цен и ленты. */
 export const SHANK_RE = /^[A-Za-z][A-Za-z0-9 ]{1,29}$/;
-export const CASTS_ALL = ['classic', 'halo', 'bezel'];
+export const CASTS_ALL = ['classic', 'halo', 'bezel', 'solid'];
 
 // Ореол у моделей — выбор на странице, своей карточки в ленте у него нет.
 // Исключение — Halo Luxe (решение владельца, 09.11.2026).
@@ -109,15 +116,16 @@ export function shankFromSlug(products, slug) {
 
 /**
  * Новая модель. mount: 'prongs' — на лапках (тогда halo — есть ли вариант с
- * ореолом), 'bezel' — в ободке.
+ * ореолом), 'bezel' — в ободке, 'solid' — цельное кольцо (файлы 3D с тегом
+ * cast_<имя> в папке Head, своей шинки нет).
  */
 export function addModel(products, { shank, name, mount = 'prongs', halo = false, haloName = '' }) {
   const s = String(shank ?? '').trim().replace(/\s+/g, ' ');
   if (!SHANK_RE.test(s)) throw new Error('Имя шинки — латиницей, как в iJewel: например «Aurora» или «Neo 2»');
   if (modelShanks(products).some(x => x.toLowerCase() === s.toLowerCase())) throw new Error(`Модель с шинкой «${s}» уже есть`);
   const title = String(name ?? '').trim() || s;
-  const rings = mount === 'bezel'
-    ? [{ shank: s, cast: 'bezel', name: title, enabled: true, feed: true }]
+  const rings = mount === 'bezel' || mount === 'solid'
+    ? [{ shank: s, cast: mount, name: title, enabled: true, feed: true }]
     : [
       { shank: s, cast: 'classic', name: title, enabled: true, feed: true },
       ...(halo ? [{ shank: s, cast: 'halo', name: String(haloName ?? '').trim() || `${title} Halo`, enabled: true, feed: false }] : []),

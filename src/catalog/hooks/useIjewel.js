@@ -33,7 +33,32 @@ function poseCamera(viewer) {
 // Метки вариаций из 3D-сцены. Ашер в сцене iJewel подписан «shape: asher»
 // (с одной s), а на сайте — «asscher»: приводим оба к одному, чтобы огранка
 // находилась при любом написании (и не сломалась, если в сцене исправят).
-const normalizeTag = (t) => (t ?? '').replace(/:\s*/, ': ').toLowerCase().trim().replace('asscher', 'asher');
+// Новый iJewel Drive не принимает «shape: round» — теги файлов там вида
+// shape_round и cast_rise (RISE, 26.11.2026): их приводим к тому же виду.
+const normalizeTag = (t) => (t ?? '').toLowerCase().trim()
+  .replace(/^(shape|cast|size)_/, '$1: ')
+  .replace(/:\s*/, ': ').replace('asscher', 'asher');
+
+/**
+ * Прячет или показывает шинку. Цельному кольцу (RISE) своя шинка не нужна:
+ * его файл — головка, в которой есть всё. Компонент шинки — тот, в котором
+ * нет центрального камня (Gem 01): он есть у любой головки и ни у одной
+ * шинки. Показываем обратно только то, что прятали сами, — скрытое движком
+ * не трогаем.
+ */
+const hiddenShanks = new WeakSet();
+function setShankShown(viewer, show) {
+  try {
+    for (const c of viewer?.scene?.modelRoot?.children ?? []) {
+      let head = false;
+      c.traverse(o => { if (o.isMesh && o.material?.name === 'Gem 01') head = true; });
+      if (head) continue;
+      if (!show && c.visible) { c.visible = false; hiddenShanks.add(c); }
+      if (show && hiddenShanks.has(c)) { c.visible = true; hiddenShanks.delete(c); }
+    }
+    viewer?.setDirty?.();
+  } catch { /* не критично для просмотра */ }
+}
 
 const METAL_RU = {
   'white gold':  'Белое золото',
@@ -414,7 +439,9 @@ export function useIjewel(fileId = RING_FILE_ID) {
     })();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const applyInitial = useCallback(async ({ shapeTag, castTag, shankName: targetShank }) => {
+  // solid — цельное кольцо: головка с тегом cast_<имя модели> уже целое
+  // кольцо, шинку прячем и не подставляем.
+  const applyInitial = useCallback(async ({ shapeTag, castTag, shankName: targetShank, solid = false }) => {
     // Начатую на ленте подготовку дожидаемся (две подстановки разом движок
     // путает), очередную — отменяем.
     prepRef.current.wanted = null;
@@ -441,7 +468,12 @@ export function useIjewel(fileId = RING_FILE_ID) {
         if (v) lastRef.current.head = `${shapeTag ?? ''}|${castTag ?? ''}`;
       }
 
-      await ensureShank(targetShank);
+      if (solid) {
+        setShankShown(viewerRef.current, false);
+      } else {
+        await ensureShank(targetShank);
+        setShankShown(viewerRef.current, true);
+      }
     } finally {
       await new Promise(r => setTimeout(r, 350));
       // Кольцо собрано — ракурс ещё раз наш: за время сборки просмотрщик мог
