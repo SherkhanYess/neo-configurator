@@ -493,12 +493,14 @@ img { display: block; max-width: 100%; }
 .mp-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
 .mp-head__t { font-family: var(--font-body); font-weight: 600; font-size: 15px; color: var(--ink-800); }
 .mp-head__v { font-family: var(--font-body); font-size: 13px; color: #52615B; font-variant-numeric: tabular-nums; }
-/* Колонок — сколько задаёт shapeGrid.js (--cols): 10 огранок по 5, 8 по 4
-   (тогда колонки совпадают с каратами под ними). Сетка во всю ширину,
-   неполный последний ряд — по центру. */
+/* Колонок — сколько задаёт shapeGrid.js (--cols): 10 огранок по 5, 8 по 4.
+   Плитка всегда того же размера, что при пяти в ряд (решение владельца,
+   26.11.2026: крупнее не делать); сетка и неполный ряд — по центру. */
 .mp-shapes {
   --gap: 6px; --cols: 5;
   display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap);
+  width: calc((100% - 4 * var(--gap)) / 5 * var(--cols) + (var(--cols) - 1) * var(--gap));
+  margin-inline: auto;
 }
 .mp-shape {
   flex: 0 0 calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols));
