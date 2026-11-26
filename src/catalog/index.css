@@ -495,15 +495,19 @@ img { display: block; max-width: 100%; }
 .mp-head__v { font-family: var(--font-body); font-size: 13px; color: #52615B; font-variant-numeric: tabular-nums; }
 /* Колонок — сколько задаёт shapeGrid.js (--cols): 10 огранок по 5, 8 по 4.
    Плитка всегда того же размера, что при пяти в ряд (решение владельца,
-   26.11.2026: крупнее не делать); сетка и неполный ряд — по центру. */
+   26.11.2026: крупнее не делать). Свободное место ряда делится поровну на
+   промежутки и края — при пяти в ряд промежуток прежний (6 px), при четырёх
+   и меньше растёт, и по бокам не остаётся пустых полей. Неполный ряд — по
+   центру, с теми же промежутками. */
 .mp-shapes {
   --gap: 6px; --cols: 5;
-  display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap);
-  width: calc((100% - 4 * var(--gap)) / 5 * var(--cols) + (var(--cols) - 1) * var(--gap));
-  margin-inline: auto;
+  --tile: calc((100% - 4 * var(--gap)) / 5);
+  display: flex; flex-wrap: wrap; justify-content: center;
+  row-gap: var(--gap);
+  column-gap: calc(var(--gap) + (100% - var(--cols) * var(--tile) - (var(--cols) - 1) * var(--gap)) / (var(--cols) + 1));
 }
 .mp-shape {
-  flex: 0 0 calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols));
+  flex: 0 0 var(--tile);
   aspect-ratio: 1 / 1; border-radius: 14px; border: 1.5px solid transparent;
   background: var(--paper-100, #EEE8DE); display: flex; align-items: center; justify-content: center;
   padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent;
