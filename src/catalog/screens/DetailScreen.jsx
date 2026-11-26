@@ -8,6 +8,7 @@ import { usePrices } from '../data/prices.js';
 import { useProducts, enabledShapes, ringName, shapeLabel as adminShapeLabel } from '../data/products.js';
 import { LABEL_COLORS } from '../hooks/useIjewel.js';
 import { track, EVENTS } from '../lib/track.js';
+import { shapeColumns } from '../lib/shapeGrid.js';
 import { waMessage, withoutCode } from '../lib/waMessage.js';
 import { leadCode, sourceLatin, PAGES } from '../lib/leadCode.js';
 import { currentCity } from '../lib/city.js';
@@ -58,7 +59,7 @@ function DotPicker({ options, chosen, onChoose }) {
  *  стоит в имени кольца в стеклянной панели. */
 function ShapePicker({ shapes, value, onChoose }) {
   return (
-    <div className="mp-shapes" role="radiogroup" aria-label="Форма бриллианта">
+    <div className="mp-shapes" role="radiogroup" aria-label="Форма бриллианта" style={{ '--cols': shapeColumns(shapes.length) }}>
       {shapes.map(s => (
         <button key={s.id} type="button" role="radio" aria-checked={value === s.id} aria-label={s.label} title={s.label}
                 className={`mp-shape${value === s.id ? ' is-active' : ''}`}

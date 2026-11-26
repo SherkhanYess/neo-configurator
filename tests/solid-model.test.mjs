@@ -5,6 +5,7 @@
 import { castTagFor, modelShapeIds, isSolid } from '../src/catalog/data/config.js';
 import { productPath, addModel, defaultProducts, mergeProducts, CASTS_ALL } from '../src/catalog/data/models.js';
 import { fromPrice } from '../src/catalog/data/priceCalc.js';
+import { shapeColumns } from '../src/catalog/lib/shapeGrid.js';
 
 let pass = 0, fail = 0;
 const eq = (name, got, want) => {
@@ -40,6 +41,18 @@ eq('админка: «цельное кольцо» — одна строка so
 console.log('цена:');
 const P = { baseByShank: { Rise: 550000 }, saleByShank: { Rise: 500000 }, casts: { halo: 100000, bezel: 50000 } };
 eq('цена «от» без доплат за оправу, со скидкой', fromPrice(P, 'Rise', 'solid'), 500000);
+
+console.log('раскладка огранок (не больше 5 в ряд, ряды поровну):');
+eq('10 → по 5', shapeColumns(10), 5);
+eq('8 → по 4', shapeColumns(8), 4);
+eq('9 → по 5 (5 + 4)', shapeColumns(9), 5);
+eq('7 → по 4 (4 + 3)', shapeColumns(7), 4);
+eq('6 → по 3', shapeColumns(6), 3);
+eq('5 → в один ряд', shapeColumns(5), 5);
+eq('4 → в один ряд', shapeColumns(4), 4);
+eq('12 → по 4 в три ряда', shapeColumns(12), 4);
+eq('1 → одна', shapeColumns(1), 1);
+eq('0 → не ломается', shapeColumns(0), 1);
 
 console.log(`\n${pass} ok, ${fail} fail`);
 if (fail) process.exit(1);
