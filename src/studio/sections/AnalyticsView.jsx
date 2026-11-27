@@ -21,7 +21,7 @@ const STEP_LABELS = {
   feed_view:      'Зашли в ленту',
   feed_card_view: 'Досмотрели хотя бы одну карточку',
   product_open:   'Открыли модель',
-  wa_click:       'Написали в WhatsApp',
+  wa_click:       'Нажали WhatsApp',
 };
 
 const WA_LABELS = {
@@ -32,6 +32,9 @@ const WA_LABELS = {
   help:    'Подбор: «Не знаете, какое…», «Остались вопросы?», гиды',
   other:   'Прочее',
 };
+
+// Страница — последняя буква кода обращения (lib/leadCode.js).
+const PAGE_LABELS = { f: 'лента', m: 'страница модели', g: 'гид', o: 'подвал и прочее' };
 
 const SHAPE_LABELS = {
   round: 'Круглый', princess: 'Принцесса', radiant: 'Радиант', cushion: 'Кушон',
@@ -95,6 +98,43 @@ function StaffSwitch() {
 const isoDaysAgo = (n) => { const d = new Date(); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
 const pct = (a, b) => (b ? `${Math.round((a / b) * 1000) / 10}%`.replace('.', ',') : '—');
 const fmt = (n) => Number(n ?? 0).toLocaleString('ru-KZ');
+
+// Нажали WhatsApp → написали на самом деле, по кнопкам. «Написали» — сделки amoCRM, которые
+// инфоцентр склеил с нажатием по коду обращения или по времени (код стёрли); повторное нажатие
+// того же человека — одно нажатие. Где разрыв большой — там люди открывают WhatsApp и передумывают.
+function WaTable({ wa }) {
+  const rows = wa?.byButton ?? [];
+  if (!rows.length) return <p className="st-muted">В WhatsApp ещё не переходили.</p>;
+  const known = wa.wrote !== null && wa.wrote !== undefined;
+  const max = Math.max(...rows.map(r => r.clicked), 1);
+  return (
+    <div className="st-table-wrap">
+      <table className="st-table">
+        <thead>
+          <tr>
+            <th>Кнопка · страница</th>
+            <th className="num" title="Люди; сколько раз нажимали — мелко">Нажали</th>
+            <th className="num" title="Сделки в amoCRM от этих нажатий">Написали</th>
+            <th className="num">Доля</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(r => (
+            <tr key={`${r.type}|${r.page}`}>
+              <td>
+                <span className="st-table__name">{WA_LABELS[r.type] ?? r.type} · {PAGE_LABELS[r.page] ?? r.page}</span>
+                <span className="st-table__bar" style={{ width: `${(r.clicked / max) * 100}%` }} />
+              </td>
+              <td className="num">{fmt(r.clicked)}<small>{r.clicks > r.clicked ? ` · ${fmt(r.clicks)} раз` : ''}</small></td>
+              <td className="num">{known ? fmt(r.wrote) : '—'}</td>
+              <td className="num"><b>{known ? pct(r.wrote, r.clicked) : '—'}</b></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 function ModelTable({ perModel, products }) {
   const rows = Object.entries(perModel ?? {})
@@ -238,6 +278,10 @@ export default function AnalyticsView() {
   const sessions = view?.funnel?.session_start ?? 0;
   const visits = people ? (people.funnel.session_start || people.visitors) : sessions;
   const wa = f.wa_click ?? 0;
+  // Написали на самом деле — из инфоцентра. Все источники: все сделки «Сайт-каталог» за период
+  // (так же, как в инфоцентре); с фильтром — только склеенные с нажатиями этого источника.
+  const real = view?.whatsapp;
+  const wrote = source === ALL ? (real?.hub?.total ?? real?.wrote ?? null) : (real?.wrote ?? null);
   const hints = f.hint_submit ?? 0;
   const opened = f.product_open ?? 0;
   const unitWord = people ? 'людей' : 'визитов';
@@ -271,7 +315,7 @@ export default function AnalyticsView() {
 
       {view && (
         <div className={`st-stats__body${loading ? ' is-loading' : ''}`}>
-          <div className="st-kpis">
+          <div className="st-kpis st-kpis--5">
             {people ? (
               <div className="st-kpi"><span>Люди</span><b>{fmt(visits)}</b>
                 <small>визитов: {fmt(sessions)} · новых {fmt(people.new)}, вернулись {fmt(people.returning)}</small></div>
@@ -279,7 +323,9 @@ export default function AnalyticsView() {
               <div className="st-kpi"><span>Визиты</span><b>{fmt(visits)}</b><small>{data.from === data.to ? data.from : `${data.from} — ${data.to}`}</small></div>
             )}
             <div className="st-kpi"><span>Открыли модель</span><b>{fmt(opened)}</b><small>{pct(opened, visits)} {unitWord} · в среднем {String(view.avgCardsPerSession ?? 0).replace('.', ',')} модели за визит</small></div>
-            <div className="st-kpi is-accent"><span>Написали в WhatsApp</span><b>{fmt(wa)}</b><small>{pct(wa, visits)} {unitWord}</small></div>
+            <div className="st-kpi"><span>Нажали WhatsApp</span><b>{fmt(wa)}</b><small>{pct(wa, visits)} {unitWord} · нажатий {fmt(real?.clicks ?? wa)}</small></div>
+            <div className="st-kpi is-accent"><span>Написали в WhatsApp</span><b>{wrote === null ? '—' : fmt(wrote)}</b>
+              <small>{wrote === null ? 'инфоцентр не ответил' : `сделки в amoCRM · ${pct(wrote, real?.clicked ?? wa)} нажавших`}</small></div>
             <div className="st-kpi is-accent"><span>Намёки</span><b>{fmt(hints)}</b><small>открыли форму: {fmt(f.hint_open ?? 0)}</small></div>
           </div>
 
@@ -297,9 +343,13 @@ export default function AnalyticsView() {
                 это {pct(hints, opened)} от открывших модель.
               </p>
             </Card>
-            <Card title="С какой кнопки пишут">
-              <BarList rows={Object.entries(view.waTypes ?? {})} labels={WA_LABELS} unit="раз" empty="В WhatsApp ещё не переходили" />
-              <p className="st-note">Показывает, какой блок страницы модели продаёт. Считаются нажатия.</p>
+            <Card title="Нажали и написали — по кнопкам">
+              <WaTable wa={real} />
+              <p className="st-note">
+                «Написали» — сделки в amoCRM: инфоцентр находит их по коду обращения, а если код стёрли — по времени
+                (сообщение на тот же номер в течение 5 минут после нажатия). Большой разрыв — люди открывают WhatsApp и передумывают.
+                {real?.hub?.byTime ? ` По времени найдено: ${fmt(real.hub.byTime)}.` : ''}
+              </p>
             </Card>
           </div>
 

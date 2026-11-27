@@ -11,6 +11,7 @@
 // opening ten cards would look like ten people.
 
 import { getStore } from '@netlify/blobs';
+import { waClickOf, waSummary, hubFacts } from '../lib/waReal.js';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -79,7 +80,7 @@ const FETCH_CHUNK = 40;
 function isDay(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s ?? ''); }
 function today()  { return new Date().toISOString().slice(0, 10); }
 
-function daysBetween(from, to) {
+export function daysBetween(from, to) {
   const out = [];
   const d = new Date(`${from}T00:00:00Z`);
   const end = new Date(`${to}T00:00:00Z`);
@@ -119,6 +120,7 @@ function core(records) {
   const knownPeople   = new Set();    // с номером браузера — для «новые / вернувшиеся»
   const newPeople     = new Set();
   const opensBySession = new Map();   // сколько карточек открыла каждая сессия
+  const waClicks      = [];           // нажатия WhatsApp — для «написали на самом деле» (lib/waReal.js)
 
   const bump = (map, key) => {
     if (key === null || key === undefined || key === '') return;
@@ -158,7 +160,10 @@ function core(records) {
       bump(shapes, r.props?.shape);
     }
     if (event === 'config_change' && r.props?.field === 'carat') bump(carats, String(r.props.value));
-    if (event === 'wa_click') bump(waTypes, r.props?.type ?? 'other');
+    if (event === 'wa_click') {
+      bump(waTypes, r.props?.type ?? 'other');
+      if (r._key) waClicks.push(waClickOf(r));
+    }
 
     // Модель — это пара «шинка + оправа»: Sirius с ореолом и без — разные кольца.
     const step = { feed_card_view: 'seen', product_open: 'open', wa_click: 'wa', hint_submit: 'hint' }[event];
@@ -208,6 +213,7 @@ function core(records) {
     carats:   countMap(carats),
     faq:      countMap(faq),
     waTypes:  countMap(waTypes),
+    waClicks,
     // Номера, а не числа: людей за неделю нельзя получить сложением дней —
     // кто заходил в понедельник и в среду, посчитался бы дважды.
     peopleIds: {
@@ -229,7 +235,7 @@ function core(records) {
 // can rescope the whole page — funnel included — without re-reading raw events.
 // Source cardinality is a handful, so this costs little and keeps the daily
 // rollups cacheable.
-export const ROLLUP_VERSION = 5;
+export const ROLLUP_VERSION = 6;
 
 export function rollUp(day, records) {
   const groups = new Map();
@@ -257,12 +263,12 @@ async function readDay(store, day) {
     const got = await Promise.all(
       chunk.map(k => store.get(k, { type: 'json' }).catch(() => null))
     );
-    for (const r of got) if (r) records.push(r);
+    got.forEach((r, j) => { if (r) records.push({ ...r, _key: chunk[j] }); });
   }
   return records;
 }
 
-async function dayStats(store, rollups, day) {
+export async function dayStats(store, rollups, day) {
   const isToday = day === today();
 
   if (!isToday) {
@@ -292,6 +298,7 @@ function mergeCores(days) {
     openSessions: 0,
     cities: {}, utm: {}, shapes: {}, models: {}, categories: {}, carats: {}, faq: {},
     waTypes: {}, perModel: {}, perGuide: {},
+    waClicks: [],
   };
   const addInto = (target, src) => {
     for (const [k, v] of Object.entries(src ?? {})) target[k] = (target[k] ?? 0) + v;
@@ -312,6 +319,7 @@ function mergeCores(days) {
     addInto(total.carats, d.carats);
     addInto(total.faq, d.faq);
     addInto(total.waTypes, d.waTypes);
+    if (d.waClicks) total.waClicks.push(...d.waClicks);
     for (const [k, v] of Object.entries(d.perModel ?? {})) {
       const t = total.perModel[k] ??= { seen: 0, open: 0, wa: 0, hint: 0 };
       t.seen += v.seen ?? 0; t.open += v.open; t.wa += v.wa; t.hint += v.hint;
@@ -406,10 +414,10 @@ function mergePeople(days) {
 
 /** Ответ для админки: без списков номеров, с числом людей за каждый день. */
 export function publicDay(d) {
-  const { peopleIds, bySource, ...rest } = d;
+  const { peopleIds, bySource, waClicks, ...rest } = d;
   const strip = (x) => {
     if (!x) return x;
-    const { peopleIds: ids, ...r } = x;
+    const { peopleIds: ids, waClicks: _w, ...r } = x;
     return { ...r, people: { visitors: ids?.all?.length ?? 0 } };
   };
   return {
@@ -431,6 +439,22 @@ export function mergeDays(days) {
   }
 
   return { ...total, bySource };
+}
+
+/**
+ * «Нажали» и «написали на самом деле» — в итог и в каждый источник; списки нажатий из ответа убираем.
+ * hub: { total, byTime } — все сделки «Сайт-каталог» за период (и пришедшие не с кнопки).
+ */
+export async function addWhatsApp(total, from, to, facts = undefined) {
+  const f = facts === undefined ? await hubFacts(from, to, total.waClicks ?? []) : facts;
+  const put = (view) => {
+    view.whatsapp = waSummary(view.waClicks ?? [], f?.leadOf ?? null);
+    delete view.waClicks;
+  };
+  put(total);
+  for (const v of Object.values(total.bySource ?? {})) put(v);
+  total.whatsapp.hub = f?.deals ?? null;
+  return total;
 }
 
 export default async (req, context) => {
@@ -460,10 +484,13 @@ export default async (req, context) => {
       daily.push(await dayStats(store, rollups, day));
     }
 
+    const total = mergeDays(daily);
+    await addWhatsApp(total, from, to);
+
     return new Response(JSON.stringify({
       from, to,
       daily: daily.map(publicDay),
-      total: mergeDays(daily),
+      total,
     }), { status: 200, headers: CORS });
   } catch (err) {
     console.error('stats error:', err);

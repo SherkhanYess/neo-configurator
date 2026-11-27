@@ -10,6 +10,9 @@
 // would silently overwrite each other.
 
 import { getStore } from '@netlify/blobs';
+import { HUB_SITE_CLICK_URL } from '../lib/waReal.js';
+
+export { HUB_SITE_CLICK_URL };
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -49,7 +52,6 @@ const ALLOWED_EVENTS = new Set([
 // Нажатие WhatsApp сразу уходит в инфоцентр (Edge Function site-click, ключ HUB_SITE_KEY — как у
 // намёков). Код из текста люди стирают; хаб склеивает такую сделку с нажатием по времени и номеру
 // шоурума (neo-diamond-hub, миграция 0043). Нет ключа (песочница) — не шлём.
-export const HUB_SITE_CLICK_URL = 'https://kpsvtmryzzjwtkmlnruy.supabase.co/functions/v1/site-click';
 const WA_EVENTS = new Set(['wa_click', 'booking_whatsapp_click']);
 const HUB_TIMEOUT_MS = 2500;
 
