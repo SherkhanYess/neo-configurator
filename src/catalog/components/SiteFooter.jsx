@@ -112,7 +112,10 @@ function Showroom({ s }) {
         <a href={s.twogis} target="_blank" rel="noopener noreferrer" style={BTN}>
           <TwoGisIcon />Открыть в 2ГИС
         </a>
-        <a href={waHref} target="_blank" rel="noopener noreferrer" style={BTN} onClick={onWa}>
+        {/* Без target="_blank": встроенный браузер Instagram глотает новое окно — из подвала
+            за 3–27.11 нажали 17 человек и не написал ни один (инфоцентр, site_clicks). Остальные
+            кнопки WhatsApp ведут обычным переходом (model/whatsapp.jsx) — и пишут. */}
+        <a href={waHref} style={BTN} onClick={onWa}>
           <WhatsAppIcon />WhatsApp
         </a>
       </div>
