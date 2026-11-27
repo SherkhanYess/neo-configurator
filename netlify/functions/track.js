@@ -46,6 +46,48 @@ const ALLOWED_EVENTS = new Set([
   'guide_cta',
 ]);
 
+// Нажатие WhatsApp сразу уходит в инфоцентр (Edge Function site-click, ключ HUB_SITE_KEY — как у
+// намёков). Код из текста люди стирают; хаб склеивает такую сделку с нажатием по времени и номеру
+// шоурума (neo-diamond-hub, миграция 0043). Нет ключа (песочница) — не шлём.
+export const HUB_SITE_CLICK_URL = 'https://kpsvtmryzzjwtkmlnruy.supabase.co/functions/v1/site-click';
+const WA_EVENTS = new Set(['wa_click', 'booking_whatsapp_click']);
+const HUB_TIMEOUT_MS = 2500;
+
+/** Тело для инфоцентра. Время — часы сервера: часы телефона бывают сбиты. */
+export function hubClick(key, record, receivedAt) {
+  return {
+    id: key,
+    at: new Date(receivedAt).toISOString(),
+    city: record.props.city ?? null,
+    code: record.props.code ?? null,
+    type: record.props.type ?? null,
+    path: record.path,
+    visitorId: record.visitorId,
+    sessionId: record.sessionId,
+    geoCity: record.city,
+  };
+}
+
+async function toHub(body) {
+  const key = process.env.HUB_SITE_KEY;
+  if (!key) return;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), HUB_TIMEOUT_MS);
+  try {
+    const res = await fetch(HUB_SITE_CLICK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-site-key': key },
+      body: JSON.stringify(body),
+      signal: ctrl.signal,
+    });
+    if (!res.ok) console.warn('hub site-click', res.status, (await res.text()).slice(0, 200));
+  } catch (err) {
+    console.warn('hub site-click failed:', err?.message ?? err);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // Keeps a malformed or hostile payload from bloating storage.
 const MAX_PROPS_KEYS = 12;
 const MAX_STR        = 120;
@@ -115,16 +157,20 @@ export default async (req, context) => {
   const day = now.toISOString().slice(0, 10);
   const key = `events/${day}/${sessionId}/${record.ts}-${Math.random().toString(36).slice(2, 8)}`;
 
+  let ok = true;
   try {
     const store = getStore({ name: 'nd-events', context });
     await store.setJSON(key, record);
   } catch (err) {
     // A failed write must never surface to the visitor.
     console.warn('track write failed:', err);
-    return new Response(JSON.stringify({ ok: false }), { status: 200, headers: CORS });
+    ok = false;
   }
 
-  return new Response(JSON.stringify({ ok: true }), { status: 200, headers: CORS });
+  // Посетитель уже ушёл в WhatsApp (sendBeacon) — ответ можно задержать на отправку в хаб.
+  if (WA_EVENTS.has(event)) await toHub(hubClick(key, record, now.getTime()));
+
+  return new Response(JSON.stringify({ ok }), { status: 200, headers: CORS });
 };
 
 export const config = { path: '/api/track' };
