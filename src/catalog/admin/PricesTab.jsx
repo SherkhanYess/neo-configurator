@@ -27,10 +27,10 @@ export default function PricesTab() {
     <div style={{ maxWidth: 560 }}>
       <Section title="Цены теперь общие">
         <p style={{ ...note, fontSize: '0.9rem', color: C.ink800 }}>
-          Каталог neodiamond.kz и конструктор показывают те же цены, что витрина taena.
-          Меняются они в одном месте: админка taena, раздел «Модели и цены».
+          Конструктор показывает те же цены, что сайт neodiamond.kz.
+          Меняются они в одном месте: админка neodiamond.kz, раздел «Модели и цены».
         </p>
-        <a href="https://taena.neodiamond.kz/admin/catalog" target="_blank" rel="noopener noreferrer"
+        <a href="https://neodiamond.kz/admin/catalog" target="_blank" rel="noopener noreferrer"
            style={{ display: 'inline-block', marginTop: 14, padding: '10px 18px', borderRadius: 50, background: C.ink800, color: '#fff', textDecoration: 'none', fontSize: '0.9rem' }}>
           Открыть «Модели и цены»
         </a>

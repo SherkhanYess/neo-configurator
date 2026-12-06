@@ -28,7 +28,7 @@ const DIST = join(ROOT, 'dist');
 // Canonical origin. Change this in one place when the catalog moves onto the
 // main domain — it drives canonical links, Open Graph and the sitemap.
 const SITE = (process.env.SITE_URL || 'https://con.neodiamond.kz').replace(/\/$/, '');
-const PRICES_URL = 'https://taena.neodiamond.kz/api/get-prices';
+const PRICES_URL = 'https://neodiamond.kz/api/get-prices';
 
 // ─── data (mirrors src/catalog/data/config.js) ───────────────────────────────
 const SHAPES = [

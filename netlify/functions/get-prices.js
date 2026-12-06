@@ -40,7 +40,7 @@ export default async (req, context) => {
   }
 };
 
-const SOURCE = 'https://taena.neodiamond.kz/api/get-prices';
+const SOURCE = 'https://neodiamond.kz/api/get-prices';
 
 export const config = { path: '/api/get-prices' };
 
