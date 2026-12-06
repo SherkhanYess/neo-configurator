@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 // Адреса, телефоны и условия берутся из того же файла, что и видимый футер, —
 // чтобы текст на странице и разметка для машин не разошлись.
 import { ORG, SHOWROOMS, HOURS_NOTE, INSTAGRAM_HANDLE, showroomLine, organizationJsonLd } from '../src/catalog/data/org.js';
+import { CARAT_DEFAULTS, caratExtra, discountOf } from '../src/shared/pricing.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
@@ -27,6 +28,7 @@ const DIST = join(ROOT, 'dist');
 // Canonical origin. Change this in one place when the catalog moves onto the
 // main domain — it drives canonical links, Open Graph and the sitemap.
 const SITE = (process.env.SITE_URL || 'https://con.neodiamond.kz').replace(/\/$/, '');
+const PRICES_URL = 'https://taena.neodiamond.kz/api/get-prices';
 
 // ─── data (mirrors src/catalog/data/config.js) ───────────────────────────────
 const SHAPES = [
@@ -56,11 +58,13 @@ const money = (n) => `${n.toLocaleString('ru-KZ')} ₸`;
 
 async function loadPrices() {
   try {
-    const res = await fetch(`${SITE}/api/get-prices`, { signal: AbortSignal.timeout(10000) });
+    // Цены — из админки taena, как у функции get-prices: на сборке ещё
+    // работает прежняя функция, и страницы получили бы старые цифры.
+    const res = await fetch(PRICES_URL, { signal: AbortSignal.timeout(10000) });
     if (!res.ok) throw new Error(String(res.status));
     const p = await res.json();
     if (!p?.baseByShank) throw new Error('пустой ответ');
-    console.log('  цены: получены с', SITE);
+    console.log('  цены: получены с', PRICES_URL);
     return { ...PRICE_FALLBACK, ...p };
   } catch (e) {
     console.log('  цены: взяты из кода —', e.message);
@@ -109,15 +113,16 @@ const reputationLine = (r) =>
   `Рейтинг ${r.rating} из 5 в 2ГИС — ${r.ratings} оценок` +
   (r.reviews ? `, ${r.reviews} отзывов` : '');
 
+// Цена «от» — со скидкой модели, как на витрине taena.
 const basePrice = (prices, shank, cast) =>
-  (prices.baseByShank?.[shank] ?? 0) + (cast !== 'classic' ? (prices.casts?.[cast] ?? 0) : 0);
+  (prices.baseByShank?.[shank] ?? 0) + (cast !== 'classic' ? (prices.casts?.[cast] ?? 0) : 0) - discountOf(prices, shank);
 
 // Каратность, из которой собран прайс. Базовая цена уже включает 1 карат,
 // доплата идёт только сверх него — те же правила, что в src/catalog/data/priceCalc.js.
 const CARAT_OPTIONS = [1, 1.5, 2, 3, 4, 5];
 
 const configuredPrice = (prices, shank, cast, carat) =>
-  basePrice(prices, shank, cast) + (prices.caratPrice ?? 0) * Math.max(0, carat - 1);
+  basePrice(prices, shank, cast) + caratExtra(prices, carat);
 
 const caratLabel = (c) => `${String(c).replace('.', ',')} ct`;
 
@@ -283,7 +288,10 @@ function catalogFeed(prices, rep) {
         'Базовая цена модели уже включает бриллиант 1 карат и золото 585 пробы. ' +
         'Огранка на цену не влияет. Итог = база модели + доплата за караты сверх одного + надбавки.',
       доплата_за_карат: prices.caratPrice ?? 0,
-      формула: 'итог = база + доплата_за_карат * max(0, караты - 1) + надбавки',
+      доплата_за_карат_от_4_карат: prices.caratPriceOver3 ?? CARAT_DEFAULTS.caratPriceOver3,
+      доплата_за_полкарата: prices.halfCaratPrice ?? CARAT_DEFAULTS.halfCaratPrice,
+      примеры_доплаты_за_караты: Object.fromEntries([1.5, 2, 2.5, 3, 3.5, 4, 5].map(c => [String(c), caratExtra(prices, c)])),
+      формула: 'итог = база со скидкой + доплата за караты (см. примеры) + надбавки',
       надбавки: {
         золото_750: prices.purity750surcharge ?? 0,
         цветной_центральный_бриллиант_за_карат: prices.fancyColorSurcharge ?? 0,
@@ -345,7 +353,7 @@ function llmsTxt(prices, rep) {
 ## Коротко
 
 - Кольца с бриллиантом — от ${money(cheapest)}. Базовая цена включает камень 1 карат и золото 585 пробы.
-- Доплата за каждый карат сверх первого — ${money(prices.caratPrice ?? 0)}.
+- Доплата за каждый карат сверх первого: камень до 3 карат — ${money(prices.caratPrice ?? 0)}, от 4 карат — ${money(prices.caratPriceOver3 ?? CARAT_DEFAULTS.caratPriceOver3)}; половина карата — ещё ${money(prices.halfCaratPrice ?? CARAT_DEFAULTS.halfCaratPrice)}. Например, 3 карата — +${money(caratExtra(prices, 3))}, 4 карата — +${money(caratExtra(prices, 4))}.
 - Огранка на цену не влияет, доступно ${SHAPES.length} огранок.
 - Работаем и с лабораторными бриллиантами (сертификат IGI), и с природными (сертификат GIA).
   Цены в каталоге указаны для лабораторных; расчёт с природным камнем — по запросу в WhatsApp.

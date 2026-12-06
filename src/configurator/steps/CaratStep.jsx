@@ -4,6 +4,7 @@ import { LABEL_COLORS } from '../useIjewel.js';
 import { StepHeader } from '../components/StepHeader.jsx';
 import { Button } from '../../components/core/Button.jsx';
 import { formatPrice } from '../priceCalc.js';
+import { CARAT_DEFAULTS, caratExtra } from '../../shared/pricing.js';
 
 const GEM_DISPLAY_LABELS = { 'Рубин': 'Красный' };
 
@@ -43,7 +44,9 @@ export function CaratStep({
   const hasScatter = cast !== 'bezel';
   const canNext = carat !== null && carat !== undefined;
 
-  const caratPrice    = prices?.caratPrice ?? 200000;
+  const caratPrice    = prices?.caratPrice ?? 150000;
+  const caratOver     = prices?.caratPriceOver3 ?? CARAT_DEFAULTS.caratPriceOver3;
+  const halfPrice     = prices?.halfCaratPrice ?? CARAT_DEFAULTS.halfCaratPrice;
   const fancyPerCarat = prices?.fancyColorSurcharge ?? 100000;
   const scatterPrice  = prices?.scatterFancySurcharge ?? 150000;
 
@@ -62,8 +65,9 @@ export function CaratStep({
       {showInfo && (
         <div className="cfg-info-box">
           <p>Первый карат входит в базовую стоимость — бесплатно.</p>
-          <p>Каждый следующий карат прибавляет <strong>{formatPrice(caratPrice)}</strong>.<br/>
-            <span className="cfg-info-example">(например 1.5 кар — это +{formatPrice(caratPrice * 0.5)})</span>
+          <p>Камень до 3,5 кар — каждый карат сверх первого <strong>+{formatPrice(caratPrice)}</strong>,
+            от 4 кар — <strong>+{formatPrice(caratOver)}</strong> за каждый. Половина карата — ещё <strong>+{formatPrice(halfPrice)}</strong>.<br/>
+            <span className="cfg-info-example">(например 2 кар — +{formatPrice(caratExtra(prices, 2))}, 4 кар — +{formatPrice(caratExtra(prices, 4))})</span>
           </p>
           <p><strong>Цвет бриллианта:</strong></p>
           <ul>

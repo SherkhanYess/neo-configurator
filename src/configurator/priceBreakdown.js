@@ -3,6 +3,8 @@
  * Each line has: label, optional value, optional price, pricePrefix ('+' or '')
  */
 
+import { caratExtra, discountOf } from '../shared/pricing.js';
+
 const isFancy = (label) => label && !label.toLowerCase().includes('бел');
 
 export function buildBreakdown(choices, prices) {
@@ -29,8 +31,7 @@ export function buildBreakdown(choices, prices) {
 
   // 3. Каратность — доплата только свыше 1 карата
   if (choices.carat != null) {
-    const extra = Math.max(0, choices.carat - 1);
-    const caratPrice = extra > 0 ? extra * (prices?.caratPrice ?? 0) : null;
+    const caratPrice = caratExtra(prices, choices.carat) || null;
     lines.push({
       key: 'carat',
       label: `Каратность - ${Number(choices.carat).toFixed(2)}`,
@@ -82,6 +83,10 @@ export function buildBreakdown(choices, prices) {
       pricePrefix: '+',
     });
   }
+
+  // 8. Скидка на модель — та же, что на витрине taena.
+  const off = discountOf(prices, choices.shankLabel);
+  if (off) lines.push({ key: 'discount', label: 'Скидка', price: off, pricePrefix: '−' });
 
   return lines;
 }

@@ -3,6 +3,7 @@ import { useConfigurator } from './useConfigurator.js';
 import { useIjewel, LABEL_COLORS } from './useIjewel.js';
 import { DIAMOND_SHAPES, CAST_DESIGNS } from './config.js';
 import { calcPrice, formatPrice } from './priceCalc.js';
+import { discountOf } from '../shared/pricing.js';
 import { ViewerPanel } from './components/ViewerPanel.jsx';
 import { StepRail } from './components/StepRail.jsx';
 import { DiamondShapeStep } from './steps/DiamondShapeStep.jsx';
@@ -202,6 +203,7 @@ export default function ConfiguratorPage() {
     if (cfg.choices.cast && cfg.choices.cast !== 'classic') {
       base += prices.casts?.[cfg.choices.cast] ?? 0;
     }
+    base -= discountOf(prices, prices.baseByShank?.[shankLabel] != null ? shankLabel : 'Sirius');
     return base || null;
   })();
 

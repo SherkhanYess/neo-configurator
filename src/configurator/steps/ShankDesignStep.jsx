@@ -2,6 +2,7 @@ import React from 'react';
 import { StepHeader } from '../components/StepHeader.jsx';
 import { Button } from '../../components/core/Button.jsx';
 import { formatPrice } from '../priceCalc.js';
+import { discountOf } from '../../shared/pricing.js';
 
 const FALLBACK_SHANKS = [
   { id: 'Neo',         label: 'Neo' },
@@ -34,7 +35,7 @@ export function ShankDesignStep({ chosen, onChoose, onNext, onBack, variations, 
           >
             <span className="cfg-option-label">{shank.label}</span>
             {prices?.baseByShank?.[shank.label] && (
-              <span className="cfg-opt-price">от {formatPrice(prices.baseByShank[shank.label])}</span>
+              <span className="cfg-opt-price">от {formatPrice(prices.baseByShank[shank.label] - discountOf(prices, shank.label))}</span>
             )}
           </button>
         ))}

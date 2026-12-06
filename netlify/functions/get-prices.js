@@ -1,5 +1,8 @@
 // Netlify Function v2: get-prices
-// Returns the current price configuration from Netlify Blobs
+//
+// С 06.12.2026 цены общие с витриной taena (владелец: «сделай одинаковые
+// сайты»): берём их из её админки. Не ответила за 4 секунды — отдаём то, что
+// лежит в своём хранилище, чтобы каталог и конструктор не остались без цен.
 
 import { getStore } from '@netlify/blobs';
 
@@ -14,6 +17,19 @@ export default async (req, context) => {
   }
 
   try {
+    const res = await fetch(SOURCE, { signal: AbortSignal.timeout(4000) });
+    const shared = res.ok ? await res.json() : null;
+    if (shared?.baseByShank) {
+      return new Response(JSON.stringify(shared), {
+        status: 200,
+        headers: { ...CORS, 'Cache-Control': 'public, max-age=0, must-revalidate', 'Netlify-CDN-Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' },
+      });
+    }
+  } catch (err) {
+    console.warn('get-prices: taena недоступна, берём свои цены:', err?.message ?? err);
+  }
+
+  try {
     const store = getStore({ name: 'nd-prices', context });
     const raw = await store.get('config');
     const prices = raw ? JSON.parse(raw) : null;
@@ -23,6 +39,8 @@ export default async (req, context) => {
     return new Response(JSON.stringify(getDefaultPrices()), { status: 200, headers: CORS });
   }
 };
+
+const SOURCE = 'https://taena.neodiamond.kz/api/get-prices';
 
 export const config = { path: '/api/get-prices' };
 

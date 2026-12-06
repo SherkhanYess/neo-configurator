@@ -4,11 +4,12 @@ import { SHAPES, pusetyCardName, ringImage } from '../data/config.js';
 import { useProducts, enabledRings, enabledPusety, enabledShapes, ringName, shapeLabel as shapeLabelOf } from '../data/products.js';
 import { usePrices } from '../data/prices.js';
 import { track, EVENTS } from '../lib/track.js';
+import { discountOf } from '../../shared/pricing.js';
 
 function basePrice(prices, shankId, castId) {
   const base = prices.baseByShank?.[shankId] ?? 0;
   const cast = castId !== 'classic' ? (prices.casts?.[castId] ?? 0) : 0;
-  return base + cast;
+  return base + cast - discountOf(prices, shankId);
 }
 function formatPrice(n) { return n.toLocaleString('ru-KZ') + ' ₸'; }
 function shankToSlug(id) { return id.toLowerCase().replace(/\s+/g, '-'); }

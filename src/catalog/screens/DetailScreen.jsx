@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { SHAPES, SHANKS, CASTS, SHAPE_IJEWEL, CAST_IJEWEL, cardName } from '../data/config.js';
 import { calcPrice, formatPrice } from '../data/priceCalc.js';
+import { discountOf } from '../../shared/pricing.js';
 import { usePrices } from '../data/prices.js';
 import { LABEL_COLORS } from '../hooks/useIjewel.js';
 import { track, EVENTS } from '../lib/track.js';
@@ -246,7 +247,7 @@ export default function DetailScreen({ ijewel }) {
         let base = prices.baseByShank?.[shankId] ?? 0;
         if (cast !== 'classic') base += prices.casts?.[cast] ?? 0;
         if (purity === '750') base += prices.purity750surcharge ?? 0;
-        return base;
+        return base - discountOf(prices, shankId);
       })();
 
   const hasScatter = cast !== 'bezel';

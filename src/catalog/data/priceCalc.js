@@ -1,10 +1,13 @@
+import { caratExtra, discountOf } from '../../shared/pricing.js';
+
 /**
  * Calculate estimated ring price based on user choices and admin price config.
  * All values in KZT (₸).
  *
  * Pricing rules:
  * - Base price = ring with 585 purity, 1 carat white diamond (all included)
- * - Carat surcharge: only for carats ABOVE 1 (e.g. 1.5 → +0.5×caratPrice)
+ * - Carat surcharge: only for carats ABOVE 1 — caratExtra() in src/shared/pricing.js
+ * - Model sale price (saleByShank) comes off the whole sum, as on taena
  * - Purity 750: flat KZT surcharge
  * - Fancy color central diamond (gem1): fancyColorSurcharge × carat count
  * - Fancy color scattered diamonds (gem2/россыпь): flat scatterFancySurcharge
@@ -26,8 +29,7 @@ export function calcPrice(choices, prices) {
   }
 
   // Carat: surcharge only for carats ABOVE 1 (base already includes 1 carat)
-  const extraCarats = Math.max(0, choices.carat - 1);
-  total += (prices.caratPrice ?? 0) * extraCarats;
+  total += caratExtra(prices, choices.carat);
 
   // Purity surcharge: flat KZT for 750
   if (choices.purity === '750' && prices.purity750surcharge) {
@@ -51,6 +53,8 @@ export function calcPrice(choices, prices) {
     }
   }
 
+  total -= discountOf(prices, choices.shankLabel);
+
   return Math.round(total);
 }
 
@@ -69,9 +73,7 @@ export function calcPusetyPrice({ cast, carat, purity, gem1Label }, prices) {
 
   let total = base;
 
-  if (carat) {
-    total += (prices.caratPrice ?? 0) * Math.max(0, carat - 1);
-  }
+  total += caratExtra(prices, carat);
   if (purity === '750' && prices.purity750surcharge) {
     total += prices.purity750surcharge;
   }
